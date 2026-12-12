@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block judul %}Kartu Rumah Saya · {{ desa.nama }} · PULIH{% endblock %}
+{% block kepala %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block isi %}
+<p><a href="/d/{{ desa.slug }}">Kembali ke Halaman Posko</a></p>
+<h1>Kartu Rumah Saya</h1>
+<p>Tandai letak rumah Anda. Kartu akan menunjukkan zona rawan bencana rumah itu menurut peta PVMBG, jaraknya dari puncak,
+  rekomendasi PVMBG terbaru, dan pengumuman kepulangan dari posko.</p>
+<p class="kecil">Titik rumah hanya disimpan di HP ini. PULIH tidak menyimpannya di server.</p>
+
+<section class="kartu pilih-rumah">
+  <label class="pilih-dusun">Dusun asal
+    <select id="dusun">
+      <option value="">Pilih dusun (boleh dilewati)</option>
+      {% for d in r.dusun %}<option value="{{ d.dusun.id }}" data-lat="{{ d.dusun.lat or '' }}" data-lon="{{ d.dusun.lon or '' }}">{{ d.dusun.nama }}</option>{% endfor %}
+    </select>
+  </label>
+  <div id="peta-rumah" class="peta-rumah" aria-label="Peta untuk menandai rumah"></div>
+  <p class="kecil" id="petunjuk-pin">Ketuk peta di letak rumah Anda. Geser penanda kalau kurang tepat.</p>
+  <button type="button" id="tombol-kartu" disabled>Tampilkan kartu rumah</button>
+</section>
+
+<section id="kartu-rumah" class="kartu-rumah" aria-live="polite" hidden></section>
+{% endblock %}
+{% block skrip %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script>
+  window.PULIH = {
+    slug: {{ desa.slug|tojson }},
+    pusat: {{ ([r.dusun[0].dusun.lat, r.dusun[0].dusun.lon] if r.dusun and r.dusun[0].dusun.lat is not none else ([r.gunung.lat, r.gunung.lon] if r.gunung and r.gunung.lat is not none else [-7.5, 110.5]))|tojson }},
+    gunung: {{ ({"nama": r.gunung.nama, "lat": r.gunung.lat, "lon": r.gunung.lon} if r.gunung else none)|tojson }},
+    krbWms: {{ krb_wms_aktif()|tojson }},
+  };
+</script>
+<script src="/static/kartu-rumah.js"></script>
+{% endblock %}

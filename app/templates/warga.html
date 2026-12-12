@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block judul %}Halaman Posko {{ desa.nama }} · PULIH{% endblock %}
+{% block isi %}
+{% set zona = desa.zona_waktu %}
+<header class="kepala-posko">
+  <p class="merek"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 L12 10 L20 10 L29 27 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 6 q3 -3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> PULIH</p>
+  <h1>Posko {{ desa.nama }}</h1>
+  <p class="kecil">Informasi resmi untuk pengungsi. Simpan halaman ini: tetap bisa dibuka saat sinyal hilang.</p>
+</header>
+
+{% include "_kartu_gunung.html" %}
+
+<nav class="pintasan" aria-label="Bagian halaman">
+  <a href="/d/{{ desa.slug }}/rumah" class="pintasan-utama">Kartu Rumah Saya<span>Zona rumah, jarak ke puncak, kabar kepulangan</span></a>
+  <a href="#pengumuman">Pengumuman posko{% if r.pengumuman %}<span>{{ r.pengumuman|length }} berlaku</span>{% endif %}</a>
+  <a href="/g/{{ desa.kode_gunung }}/perubahan?d={{ desa.slug }}">Pantau Perubahan<span>Teks lama dan baru, disorot</span></a>
+</nav>
+
+<h2>Letusan terakhir</h2>
+{% if r.letusan %}
+<section class="kartu letusan">
+  {% set w = r.letusan.local_datetime or "" %}<p class="besar-sedang">{{ w[8:10] }}/{{ w[5:7] }}/{{ w[:4] }} {{ w[11:16]|replace(":", ".") }} {{ r.letusan.time_zone }}</p>
+  <p class="kecil">{{ r.letusan.tingkat_aktivitas }}</p>
+  {% if r.letusan.deskripsi and r.letusan.deskripsi.visual %}<p class="teks-rekom">{{ r.letusan.deskripsi.visual }}</p>{% endif %}
+  <p class="sumber">Sumber: {{ SUMBER_RESMI }} (Volcano Eruption Notice).
+    {% if r.letusan.share and r.letusan.share.url %}<a href="{{ r.letusan.share.url }}" target="_blank" rel="noopener">Buka di MAGMA</a>{% endif %}</p>
+</section>
+{% else %}
+<p class="kosong">Belum ada laporan letusan (VEN) untuk G. {{ r.gunung.nama if r.gunung else "" }} dalam 30 hari terakhir.</p>
+{% endif %}
+
+<h2>Kabar resmi PVMBG</h2>
+{% if r.laporan_khusus %}
+<ul class="daftar-kabar">
+  {% for k in r.laporan_khusus %}
+  <li class="kartu">
+    <p class="judul-kabar">{{ k.title }}</p>
+    <p class="kecil">{{ k.letter_number }} · {{ (k.date or "")[:10] }}</p>
+    {% if k.detail_url %}<a href="{{ k.detail_url }}" target="_blank" rel="noopener">Baca laporan khusus lengkap</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="sumber">Sumber: {{ SUMBER_RESMI }} (Laporan Khusus). Klarifikasi hoaks dari PVMBG tampil di sini.</p>
+{% else %}
+<p class="kosong">Belum ada Laporan Khusus atau klarifikasi PVMBG untuk gunung ini. Kalau mendengar kabar yang meragukan, tanyakan ke petugas posko.</p>
+{% endif %}
+
+<h2 id="pengumuman">Pengumuman posko</h2>
+{% if r.pengumuman %}
+<ul class="daftar-pengumuman">
+  {% for p in r.pengumuman %}
+  <li class="kartu pengumuman kategori-{{ p.kategori }} {% if p.simulasi %}simulasi{% endif %}">
+    <p class="chip">{{ label_pengumuman(p) }}</p>
+    {% if p.simulasi %}<p class="lencana-simulasi">SIMULASI, bukan pengumuman sungguhan</p>{% endif %}
+    <p class="isi-pengumuman">{{ p.isi }}</p>
+    <p class="sumber">Sumber: {{ p.sumber }}. Ditulis {{ p.petugas }}, {{ p.dibuat_pada|lokal(zona) }}.
+      {% if p.berlaku_sampai %}Berlaku sampai {{ p.berlaku_sampai|lokal(zona) }}.{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="kosong">Belum ada pengumuman posko. Ikuti arahan petugas.</p>
+{% endif %}
+
+<h2>Kondisi per dusun</h2>
+<p class="kecil">Laporan lapangan dari BPBD, TNI/Polri, relawan, atau perangkat desa. Bukan data PVMBG.</p>
+<ul class="daftar-dusun">
+  {% for d in r.dusun %}
+  <li>
+    <a class="kartu dusun kondisi-{{ d.kondisi }}" href="/d/{{ desa.slug }}/dusun/{{ d.dusun.kode }}">
+      <span class="nama">{{ d.dusun.nama }} <span class="krb">{{ d.label_krb }}</span></span>
+      {% if d.tindakan and d.tindakan.dilarang_beraktivitas %}
+      <span class="larangan">Tindakan resmi: {{ d.tindakan.teks }}</span>
+      {% endif %}
+      <span class="kecil label-kondisi">Kondisi bangunan dan jalan:</span>
+      <span class="lencana">{{ d.kondisi_label }}</span>
+      <span class="kecil">{% if d.laporan %}Laporan {{ d.laporan.sumber_laporan }}, {{ d.laporan.dilaporkan_pada|lokal(zona) }}{% else %}Belum ada laporan lapangan{% endif %}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<section class="petunjuk-sms">
+  <h2>Tanpa internet? Pakai SMS</h2>
+  <p>Kirim ke <b>{{ desa.nomor_sms or "nomor posko" }}</b> dari HP apa saja:</p>
+  <dl class="perintah">
+    <div><dt>INFO {{ (r.gunung.nama if r.gunung else "SEMERU")|upper }}</dt><dd>Status dan rekomendasi PVMBG terbaru</dd></div>
+    <div><dt>POSKO</dt><dd>Pengumuman posko terbaru</dd></div>
+    <div><dt>DAFTAR {{ (r.gunung.nama if r.gunung else "SEMERU")|upper }}</dt><dd>Kabar otomatis saat status atau rekomendasi berubah</dd></div>
+    <div><dt>BERHENTI</dt><dd>Berhenti berlangganan, nomor dihapus</dd></div>
+  </dl>
+</section>
+{% if ntfy_topik %}
+<p class="kecil">Notifikasi di HP pintar: pasang aplikasi ntfy, lalu ikuti topik <b>{{ ntfy_topik }}</b> di {{ ntfy_url }}.</p>
+{% endif %}
+{% endblock %}

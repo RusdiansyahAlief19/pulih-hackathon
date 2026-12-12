@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mode Toa · {{ desa.nama }}</title>
+  <link rel="stylesheet" href="/static/sigap.css">
+</head>
+<body class="layar toa">
+  <header class="layar-atas"><span>{{ desa.nama }} · Mode Toa</span><span id="jam">-</span></header>
+  <div id="mulai" class="slide aktif">
+    <p class="layar-nama">Mode Toa</p>
+    <p class="layar-tindakan">Sambungkan perangkat ini ke pengeras suara masjid, pasang charger, lalu tekan tombol di bawah sekali. Setelah itu perangkat boleh ditinggal.</p>
+    <p><button id="aktifkan" class="tombol-besar" type="button">Aktifkan Mode Toa</button>
+       <button id="tes" class="tombol-besar tombol-garis" type="button">Tes suara (2 detik)</button></p>
+  </div>
+  <div id="siaga" class="slide">
+    <p class="layar-kecil">Siap menerima perintah dari admin desa</p>
+    <p class="layar-nama" id="status-siaga">Menunggu…</p>
+    <p class="layar-kecil" id="cek-terakhir"></p>
+    <p class="layar-kecil" id="peringatan-suara"></p>
+  </div>
+  <div id="umum" class="slide">
+    <p class="layar-kecil" id="waktu-perintah"></p>
+    <p class="lencana-simulasi" id="tanda-simulasi" hidden>SIMULASI – latihan</p>
+    <p class="layar-naskah" id="naskah"></p>
+  </div>
+  <footer class="layar-bawah">Status gunung: MAGMA Indonesia, PVMBG. PULIH bukan kanal peringatan resmi PVMBG.</footer>
+
+  <script>
+    const TOKEN = {{ token|tojson }};
+    let idTerakhir = {{ id_awal|tojson }};
+    let ctx = null, kunci = null, sedangBunyi = false;
+    const $ = id => document.getElementById(id);
+    const tampil = id => ['mulai', 'siaga', 'umum'].forEach(x => $(x).classList.toggle('aktif', x === id));
+
+    function sirene(detik) {
+      // Sirene naik-turun dibuat dari oscillator Web Audio: tidak memakai file audio pihak ketiga.
+      const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime;
+      o.type = 'sawtooth';
+      for (let t = 0; t < detik; t += 2) {
+        o.frequency.setValueAtTime(600, t0 + t);
+        o.frequency.linearRampToValueAtTime(1300, t0 + t + 1);
+        o.frequency.linearRampToValueAtTime(600, t0 + t + 2);
+      }
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.2);
+      g.gain.setValueAtTime(0.5, t0 + detik - 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + detik);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0); o.stop(t0 + detik);
+      return new Promise(r => setTimeout(r, detik * 1000 + 300));
+    }
+
+    function suaraIndonesia() {
+      return speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('id'));
+    }
+
+    function bicara(teks) {
+      return new Promise(r => {
+        if (!('speechSynthesis' in window)) return r();
+        const u = new SpeechSynthesisUtterance(teks);
+        u.lang = 'id-ID'; u.rate = 0.9;
+        const v = suaraIndonesia(); if (v) u.voice = v;
+        u.onend = r; u.onerror = r;
+        speechSynthesis.speak(u);
+      });
+    }
+
+    async function umumkan(p) {
+      sedangBunyi = true;
+      tampil('umum');
+      $('naskah').textContent = p.naskah;
+      $('waktu-perintah').textContent = 'Perintah admin ' + p.waktu;
+      $('tanda-simulasi').hidden = !p.simulasi;
+      await sirene(12);
+      await bicara(p.naskah);
+      await sirene(4);
+      await bicara(p.naskah);
+      sedangBunyi = false;
+      setTimeout(() => { if (!sedangBunyi) tampil('siaga'); }, 60000);
+    }
+
+    async function periksa() {
+      $('jam').textContent = new Date().toLocaleTimeString('id-ID');
+      try {
+        const r = await fetch(`/toa/${TOKEN}/terbaru`, {cache: 'no-store'});
+        if (!r.ok) throw new Error(r.status);
+        const p = await r.json();
+        $('status-siaga').textContent = 'Siaga';
+        $('cek-terakhir').textContent = 'Terhubung, dicek ' + new Date().toLocaleTimeString('id-ID');
+        if (p.id > idTerakhir && !sedangBunyi) { idTerakhir = p.id; umumkan(p); }
+      } catch (e) {
+        $('status-siaga').textContent = 'Tidak terhubung';
+        $('cek-terakhir').textContent = 'Periksa data seluler HP ini. Jalur cadangan: admin menelepon nomor HP ini.';
+      }
+    }
+
+    async function jagaLayar() {
+      try { if ('wakeLock' in navigator) kunci = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+
+    function bukaAudio() {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+    }
+
+    $('tes').addEventListener('click', () => { bukaAudio(); sirene(2); });
+    $('aktifkan').addEventListener('click', async () => {
+      bukaAudio();
+      try { await document.documentElement.requestFullscreen(); } catch (e) {}
+      jagaLayar();
+      tampil('siaga');
+      setTimeout(() => {
+        if (!suaraIndonesia()) $('peringatan-suara').textContent =
+          'Suara bahasa Indonesia tidak tersedia di perangkat ini: sirene tetap berbunyi, teks pengumuman tampil di layar.';
+      }, 1500);
+      periksa();
+      setInterval(periksa, 5000);
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx) jagaLayar(); });
+  </script>
+</body>
+</html>

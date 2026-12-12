@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block judul %}{{ rd.dusun.nama }} · {{ desa.nama }}{% endblock %}
+{% block isi %}
+<p><a href="/d/{{ desa.slug }}">← Semua dusun</a></p>
+<h1>{{ rd.dusun.nama }}</h1>
+<p class="kecil">{{ desa.nama }} · {{ rd.label_krb }}{% if rd.dusun.krb_sumber %} (zona: {{ rd.dusun.krb_sumber }}){% endif %}</p>
+
+<section class="kartu kondisi-{{ rd.kondisi }}">
+  <p class="kecil">Kondisi bangunan dan jalan (laporan lapangan)</p>
+  <p class="besar">{{ rd.kondisi_label }}</p>
+  {% if rd.laporan %}
+  <p>{{ rd.laporan.catatan or "" }}</p>
+  <p class="sumber">Sumber: {{ SUMBER_LAPANGAN }} ({{ rd.laporan.sumber_laporan }}), {{ rd.laporan.dilaporkan_pada|lokal(desa.zona_waktu) }}. Bukan data PVMBG.</p>
+  {% else %}
+  <p class="sumber">Belum ada laporan lapangan untuk dusun ini.</p>
+  {% endif %}
+</section>
+
+{% if rd.tindakan %}
+<section class="kartu tindakan {% if rd.tindakan.dilarang_beraktivitas %}dilarang{% endif %}">
+  <p class="kecil">Tindakan resmi untuk {{ rd.label_krb }} pada {{ r.gunung.label }}</p>
+  <p class="besar-sedang">{{ rd.tindakan.teks }}</p>
+  <p class="sumber">Sumber: {{ rd.tindakan.sumber }}. Keputusan kembali ke rumah mengikuti arahan pemerintah daerah dan BPBD.</p>
+</section>
+{% endif %}
+
+{% set buka_rekom = rd.tindakan and rd.tindakan.ikuti_rekomendasi_pvmbg %}
+{% include "_kartu_gunung.html" %}
+
+{% if rd.dusun.titik_kumpul %}<p>Titik kumpul: <b>{{ rd.dusun.titik_kumpul }}</b></p>{% endif %}
+{% endblock %}

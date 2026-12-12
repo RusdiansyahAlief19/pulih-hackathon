@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Lembar Posko · {{ desa.nama }} · PULIH</title>
+  <link rel="stylesheet" href="/static/sigap.css">
+</head>
+<body class="cetak">
+  {% set zona = desa.zona_waktu %}
+  <div class="tidak-dicetak alat-cetak">
+    <form method="get">
+      <label>Pembaruan berikutnya pukul <input name="berikutnya" value="{{ berikutnya }}" placeholder="17.00" maxlength="20"></label>
+      <button type="submit">Terapkan</button>
+      <button type="button" onclick="window.print()">Cetak</button>
+    </form>
+  </div>
+
+  <article class="lembar">
+    <header class="lembar-atas">
+      <div>
+        <h1>Lembar Posko PULIH</h1>
+        <p class="lembar-desa">{{ desa.nama }}</p>
+      </div>
+      <div class="qr qr-atas" aria-label="QR ke Halaman Posko">{{ qr }}</div>
+      <div class="lembar-waktu">
+        <p>Dicetak <b>{{ r.dibuat_pada|lokal(zona) }}</b></p>
+        <p>Pembaruan berikutnya <b>{{ berikutnya or "...................." }}</b></p>
+        <p class="kecil">Lewat jam itu, lembar ini sudah tidak berlaku sebagai data terkini.</p>
+      </div>
+    </header>
+
+    {% if mode == "contoh" or desa.fiktif %}<p class="banner banner-contoh">{% if mode == "contoh" %}Mode contoh: data MAGMA dari contoh dokumentasi API, bukan kondisi terkini.{% endif %} {% if desa.fiktif %}Desa fiktif, untuk demonstrasi.{% endif %}</p>{% endif %}
+    {% if r.data_lama %}<p class="banner banner-lama">Data lama saat dicetak: status gunung terakhir diambil {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}.</p>{% endif %}
+
+    <section class="lembar-gunung">
+      <p>Status resmi Gunung {{ r.gunung.nama if r.gunung else "" }}:
+        <b class="level-teks">{{ r.gunung.label if r.gunung else "belum bisa diambil" }}</b>
+        {% if r.gunung and r.gunung.berlaku_sejak %}sejak {{ r.gunung.berlaku_sejak.strftime("%d/%m/%Y") }}{% endif %}
+      </p>
+      {% if r.rekomendasi %}
+      <p class="kecil">Rekomendasi PVMBG ({{ r.rekomendasi.jenis }}, terbit {{ r.rekomendasi.terbit|lokal(zona) }}):</p>
+      <p class="teks-rekom lembar-rekom">{{ r.rekomendasi.teks }}</p>
+      {% endif %}
+      {% if r.perubahan %}<p class="lembar-ubah">{% if r.perubahan.simulasi %}SIMULASI, bukan data resmi. {% endif %}{{ "Rekomendasi" if r.perubahan.jenis == "rekomendasi" else "Status" }} berubah {{ r.perubahan.diambil_pada|lokal(zona) }}. Bandingkan versi lama dan baru di Pantau Perubahan (pindai QR).</p>{% endif %}
+      {% if r.letusan %}{% set w = r.letusan.local_datetime or "" %}<p class="kecil"><b>Letusan terakhir:</b> {{ w[8:10] }}/{{ w[5:7] }}/{{ w[:4] }} {{ w[11:16]|replace(":", ".") }} {{ r.letusan.time_zone }} ({{ r.letusan.tingkat_aktivitas }}). Rincian di Halaman Posko.</p>{% endif %}
+      <p class="sumber">Sumber: {{ SUMBER_RESMI }}, diambil {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}. {{ DISCLAIMER }}</p>
+    </section>
+
+    {% if r.laporan_khusus %}
+    <section class="lembar-blok">
+      <h2>Kabar resmi PVMBG</h2>
+      <ul>{% for k in r.laporan_khusus[:2] %}<li><b>{{ k.title }}</b> <span class="kecil">({{ k.letter_number }}, {{ (k.date or "")[:10] }})</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <section class="lembar-blok">
+      <h2>Pengumuman posko <span class="kecil">(bukan dari PVMBG)</span></h2>
+      {% for p in r.pengumuman[:3] %}
+      <p class="lembar-pengumuman"><b>[{{ label_pengumuman(p) }}]</b> {% if p.simulasi %}SIMULASI. {% endif %}{{ p.isi }}
+        <span class="kecil">Sumber: {{ p.sumber }}; {{ p.petugas }}, {{ p.dibuat_pada|lokal_pendek(zona) }}.</span></p>
+      {% else %}
+      <p>Belum ada pengumuman posko. Belum ada pengumuman kepulangan. Ikuti arahan petugas.</p>
+      {% endfor %}
+    </section>
+
+    <table class="lembar-tabel">
+      <thead><tr><th>Dusun</th><th>Zona</th><th>Kondisi lapangan</th><th>Tindakan resmi saat ini</th></tr></thead>
+      <tbody>
+        {% for d in r.dusun %}
+        <tr>
+          <td><b>{{ d.dusun.nama }}</b></td>
+          <td>{{ d.label_krb }}</td>
+          <td class="kondisi-sel kondisi-{{ d.kondisi }}"><b>{{ d.kondisi_label }}</b>
+            {% if d.laporan %}<br><span class="kecil">{{ d.laporan.sumber_laporan }}, {{ d.laporan.dilaporkan_pada|lokal_pendek(zona) }}</span>{% endif %}</td>
+          <td>{{ d.tindakan.teks if d.tindakan else "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="sumber">Kondisi lapangan: laporan BPBD, TNI/Polri, relawan, bukan data PVMBG. Tindakan resmi: Lampiran I Permen ESDM 15/2011. Kepulangan hanya atas pengumuman resmi pemda/BPBD.</p>
+
+    <footer class="lembar-bawah">
+      <p><b>Dari HP:</b> pindai QR di atas ({{ url_publik }}). <b>Tanpa internet:</b> SMS ke <b>{{ desa.nomor_sms or "nomor posko" }}</b>:
+        <b>INFO {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>POSKO</b>, <b>DAFTAR {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>CEK DUSUN1</b>.</p>
+    </footer>
+  </article>
+</body>
+</html>

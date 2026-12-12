@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layar Posko · {{ desa.nama }} · PULIH</title>
+  <link rel="stylesheet" href="/static/sigap.css">
+</head>
+<body class="layar">
+  {% set zona = desa.zona_waktu %}
+  <header class="layar-atas">
+    <span>PULIH · Posko {{ desa.nama }}</span>
+    <span>Diperbarui {{ r.dibuat_pada|lokal(zona) }}</span>
+  </header>
+  {% if mode == "contoh" %}<div class="banner banner-contoh">Mode contoh: data MAGMA dari contoh dokumentasi API, bukan kondisi terkini.</div>{% endif %}
+  {% if r.data_lama %}<div class="banner banner-lama">Data lama: belum diperbarui sejak {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}</div>{% endif %}
+
+  <div class="slide aktif">
+    <p class="layar-kecil">Status resmi Gunung {{ r.gunung.nama if r.gunung else "" }}</p>
+    <p class="layar-level level-{{ r.gunung.level if r.gunung else 0 }}">{{ r.gunung.label if r.gunung else "Status belum bisa diambil" }}</p>
+    {% if r.gunung %}<p class="layar-kecil">Berlaku sejak {{ r.gunung.berlaku_sejak.strftime("%d/%m/%Y") if r.gunung.berlaku_sejak else "-" }}</p>{% endif %}
+    {% if r.rekomendasi %}<p class="layar-rekom">Rekomendasi PVMBG terbaru terbit {{ r.rekomendasi.terbit|lokal(zona) }}. Teks lengkap ada di lembar info dan di HP (scan QR).</p>{% endif %}
+  </div>
+
+  {% if r.perubahan %}
+  <div class="slide">
+    <p class="layar-kecil">{% if r.perubahan.simulasi %}SIMULASI, bukan data resmi · {% endif %}Pantau Perubahan</p>
+    <p class="layar-nama">{{ "Rekomendasi PVMBG" if r.perubahan.jenis == "rekomendasi" else "Status gunung" }} berubah</p>
+    <p class="layar-kecil">Tercatat {{ r.perubahan.diambil_pada|lokal(zona) }}. Lihat bagian yang berubah di HP (pindai QR di Lembar Posko).</p>
+  </div>
+  {% endif %}
+
+  {% for p in r.pengumuman[:6] %}
+  <div class="slide pengumuman-layar kategori-{{ p.kategori }}">
+    <p class="layar-kecil">Pengumuman posko · {{ label_pengumuman(p) }}{% if p.simulasi %} · SIMULASI{% endif %}</p>
+    <p class="layar-pengumuman">{{ p.isi }}</p>
+    <p class="layar-kecil">Sumber: {{ p.sumber }}. {{ p.petugas }}, {{ p.dibuat_pada|lokal(zona) }}. Bukan dari PVMBG.</p>
+  </div>
+  {% endfor %}
+
+  {% for d in r.dusun %}
+  <div class="slide kondisi-{{ d.kondisi }}">
+    <p class="layar-kecil">{{ d.label_krb }}</p>
+    <p class="layar-nama">{{ d.dusun.nama }}</p>
+    <p class="layar-kecil">Kondisi bangunan dan jalan</p>
+    <p class="layar-kondisi">{{ d.kondisi_label }}</p>
+    {% if d.laporan %}<p class="layar-kecil">Laporan {{ d.laporan.sumber_laporan }}, {{ d.laporan.dilaporkan_pada|lokal(zona) }}</p>{% endif %}
+    {% if d.tindakan %}<p class="layar-tindakan {% if d.tindakan.dilarang_beraktivitas %}layar-larangan{% endif %}">Tindakan resmi: {{ d.tindakan.teks }}</p>{% endif %}
+  </div>
+  {% endfor %}
+
+  <footer class="layar-bawah">
+    Status gunung: {{ SUMBER_RESMI }}. Pengumuman dan kondisi dusun: {{ SUMBER_LAPANGAN }}. {{ DISCLAIMER }}
+    <button id="mulai" type="button">Layar penuh</button>
+  </footer>
+
+  <script>
+    // Slide berganti sendiri; halaman dimuat ulang tiap 60 detik untuk mengambil data terbaru.
+    const slides = [...document.querySelectorAll('.slide')];
+    let i = 0;
+    setInterval(() => {
+      slides[i].classList.remove('aktif');
+      i = (i + 1) % slides.length;
+      slides[i].classList.add('aktif');
+    }, 10000);
+    setTimeout(() => location.reload(), 60000);
+
+    // Layar tetap menyala (Screen Wake Lock API) dan layar penuh, setelah tombol ditekan sekali.
+    let kunci = null;
+    async function jagaLayar() {
+      try { if ('wakeLock' in navigator) kunci = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    document.getElementById('mulai').addEventListener('click', async () => {
+      try { await document.documentElement.requestFullscreen(); } catch (e) {}
+      jagaLayar();
+      sessionStorage.setItem('layar', '1');
+    });
+    if (sessionStorage.getItem('layar')) jagaLayar();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') jagaLayar(); });
+  </script>
+</body>
+</html>

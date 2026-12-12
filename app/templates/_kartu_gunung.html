@@ -1,0 +1,35 @@
+{# Kartu info resmi. Dipakai di semua tampilan (aturan 8.1: sumber, waktu, disclaimer). #}
+{% set zona = r.desa.zona_waktu %}
+<section class="kartu kartu-gunung {% if r.data_lama %}lama{% endif %} {% if r.gunung %}pita-{{ r.gunung.level }}{% endif %}">
+  {% if r.data_lama %}
+  <p class="label-lama">Data lama: terakhir diperbarui {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}. Bukan kondisi terkini.</p>
+  {% endif %}
+  {% if r.gunung %}
+  <p class="kecil">Status resmi Gunung {{ r.gunung.nama }}</p>
+  <p class="level level-{{ r.gunung.level }}">{{ r.gunung.label }}</p>
+  <dl class="waktu-resmi">
+    <div><dt>Berlaku sejak</dt><dd>{{ r.gunung.berlaku_sejak.strftime("%d/%m/%Y") if r.gunung.berlaku_sejak else "-" }}</dd></div>
+    {% if r.rekomendasi and r.rekomendasi.terbit %}<div><dt>Laporan terbaru terbit</dt><dd>{{ r.rekomendasi.terbit|lokal(zona) }}</dd></div>{% endif %}
+    <div><dt>Sinkron dari MAGMA</dt><dd>{{ r.gunung.fetched_at|lokal(zona) }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="level">Status belum bisa diambil</p>
+  <p class="kecil">Cek langsung di magma.esdm.go.id. {{ r.galat or "" }}</p>
+  {% endif %}
+
+  {% if r.rekomendasi and not ringkas %}
+  <details class="rekom" {% if buka_rekom is not defined or buka_rekom %}open{% endif %}>
+    <summary>Rekomendasi PVMBG ({{ r.rekomendasi.jenis }}, terbit {{ r.rekomendasi.terbit|lokal(zona) }})</summary>
+    <p class="teks-rekom">{{ r.rekomendasi.teks }}</p>
+    {% if r.rekomendasi.url %}<p class="kecil"><a href="{{ r.rekomendasi.url }}" target="_blank" rel="noopener">Buka laporan aslinya di MAGMA</a></p>{% endif %}
+  </details>
+  {% endif %}
+  {% if r.perubahan and not ringkas %}
+  <a class="sorot-perubahan {% if r.perubahan.simulasi %}simulasi{% endif %}" href="/g/{{ r.desa.kode_gunung }}/perubahan?d={{ r.desa.slug }}">
+    {% if r.perubahan.simulasi %}<b>SIMULASI, bukan data resmi.</b> {% endif %}
+    {{ "Rekomendasi" if r.perubahan.jenis == "rekomendasi" else "Status" }} berubah {{ r.perubahan.diambil_pada|lokal(zona) }}.
+    <span>Lihat apa yang berubah</span>
+  </a>
+  {% endif %}
+  <p class="sumber">Sumber: {{ SUMBER_RESMI }}. {{ DISCLAIMER }}</p>
+</section>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14202b">
+  <title>{% block judul %}PULIH{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/sigap.css">
+  {% block kepala %}{% endblock %}
+</head>
+{% set zona_halaman = desa.zona_waktu if desa else "Asia/Jakarta" %}
+<body class="{% block kelas_body %}{% endblock %}" data-diterima="{{ sekarang()|lokal(zona_halaman) }}">
+  <div class="banner banner-offline" id="banner-offline" role="status" hidden>
+    Tidak ada koneksi. Yang tampil adalah data terakhir yang diterima HP ini pada <b>{{ sekarang()|lokal(zona_halaman) }}</b>.
+    Jangan anggap ini kondisi terkini.
+  </div>
+  {% if mode == "contoh" %}
+  <div class="banner banner-contoh">Mode contoh: data MAGMA diambil dari contoh dokumentasi API, bukan kondisi terkini.</div>
+  {% endif %}
+  {% if desa and desa.fiktif %}
+  <div class="banner banner-fiktif">Desa ini fiktif, untuk demonstrasi.</div>
+  {% endif %}
+  <main class="wadah">
+    {% block isi %}{% endblock %}
+  </main>
+  <footer class="kaki">
+    Informasi gunung api: {{ SUMBER_RESMI }}. Pengumuman dan kondisi dusun: {{ SUMBER_LAPANGAN }}, bukan dari PVMBG. {{ DISCLAIMER }}
+  </footer>
+  <script src="/static/pulih.js" defer></script>
+  {% block skrip %}{% endblock %}
+</body>
+</html>

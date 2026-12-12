@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block judul %}Pantau · {{ desa.nama }}{% endblock %}
+{% block isi %}
+<meta http-equiv="refresh" content="30">
+<h1>Pantau {{ desa.nama }}</h1>
+<p class="kecil">Halaman baca-saja untuk BPBD. Diperbarui otomatis tiap 30 detik. Tidak memuat nomor HP.</p>
+
+{% set ringkas = true %}
+{% include "_kartu_gunung.html" %}
+{% set zona = desa.zona_waktu %}
+
+{% if akt %}
+<section class="kartu aktivasi {% if akt.simulasi %}simulasi{% endif %}">
+  {% if akt.simulasi %}<p class="lencana-simulasi">SIMULASI – bukan data resmi</p>{% endif %}
+  <p class="besar-sedang">Aktivasi: {{ akt.label }}</p>
+  <p class="kecil">Dimulai {{ akt.dibuat_pada|lokal(zona) }}</p>
+  {% if akt.minta_absen %}
+  <table class="tabel">
+    <thead><tr><th>Dusun / RT</th><th>Sudah mengungsi</th><th>Minta jemput</th><th>Belum membalas</th></tr></thead>
+    <tbody>{% for (dusun, rt), h in absen.items() %}
+      <tr><td>{{ dusun }} · {{ rt }}</td><td>{{ h.aman }}/{{ h.total }}</td><td class="{% if h.jemput %}merah{% endif %}">{{ h.jemput }}</td><td class="{% if h.belum %}oranye{% endif %}">{{ h.belum }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <h3>Tugas per jabatan</h3>
+  <table class="tabel">
+    <thead><tr><th>Jabatan</th><th>Jenis</th><th>Status</th><th>Kendala</th></tr></thead>
+    <tbody>{% for t in tugas %}
+      <tr class="status-{{ t.status }}"><td>{{ t.petugas.jabatan }}</td><td>{{ t.jenis }}{% if t.rt %} · {{ t.rt.kode }}{% endif %}</td><td>{{ t.status.replace("_", " ") }}</td><td>{{ t.catatan or "" }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% else %}
+<section class="kartu"><p>Tidak ada aktivasi berjalan.</p></section>
+{% endif %}
+
+<h2>Kondisi dusun</h2>
+<table class="tabel">
+  <thead><tr><th>Dusun</th><th>Zona</th><th>Kondisi lapangan</th><th>Tindakan resmi</th></tr></thead>
+  <tbody>{% for d in r.dusun %}
+    <tr><td>{{ d.dusun.nama }}</td><td>{{ d.label_krb }}</td><td>{{ d.kondisi_label }}{% if d.laporan %} <span class="kecil">({{ d.laporan.sumber_laporan }}, {{ d.laporan.dilaporkan_pada|lokal_pendek(zona) }})</span>{% endif %}</td><td>{{ d.tindakan.teks if d.tindakan else "-" }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endblock %}

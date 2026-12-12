@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block judul %}Pantau Perubahan G. {{ g.nama }} · PULIH{% endblock %}
+{% block isi %}
+{% set zona = desa.zona_waktu if desa else g.zona_waktu %}
+{% if desa %}<p><a href="/d/{{ desa.slug }}">Kembali ke Halaman Posko</a></p>{% endif %}
+<h1>Pantau Perubahan G. {{ g.nama }}</h1>
+<p>Setiap kali status atau teks rekomendasi PVMBG berubah, versi lama dan versi baru ditampilkan berdampingan.
+  Bagian yang berubah disorot. Teksnya salinan apa adanya dari MAGMA, tanpa ringkasan atau tafsiran.</p>
+<p class="legenda"><del>dihapus dari versi lama</del> <ins>ditambahkan di versi baru</ins></p>
+
+<section class="kartu pita-{{ g.level }}">
+  <p class="kecil">Status resmi saat ini</p>
+  <p class="level level-{{ g.level }}">{{ g.label }}</p>
+  <p class="kecil">Berlaku sejak {{ g.berlaku_sejak.strftime("%d/%m/%Y") if g.berlaku_sejak else "-" }}. Sinkron dari MAGMA {{ g.fetched_at|lokal(zona) }}.
+    {% if g.stale %}<b class="peringatan-teks">Data lama.</b>{% endif %}</p>
+</section>
+
+{% for b in butir %}
+<article class="kartu versi {% if b.p.simulasi %}simulasi{% endif %} {% if b.p.awal %}awal{% endif %}">
+  <header class="versi-atas">
+    <p class="versi-judul">
+      {% if b.p.awal %}Versi pertama yang tercatat{% elif b.p.jenis == "status" %}Status berubah{% else %}Rekomendasi berubah{% endif %}
+      {% if b.p.jenis == "rekomendasi" and b.lama %}<span class="kecil">{{ b.kata_berubah }} kata berbeda</span>{% endif %}
+    </p>
+    <p class="kecil">{{ "Rekomendasi" if b.p.jenis == "rekomendasi" else "Status" }} · tercatat {{ b.p.diambil_pada|lokal(zona) }}
+      {% if b.p.terbit %} · terbit {{ b.p.terbit|lokal(zona) }}{% endif %} · {{ b.p.sumber }}</p>
+    {% if b.p.simulasi %}<p class="lencana-simulasi">SIMULASI, bukan data resmi. Dibuat petugas untuk latihan.</p>{% endif %}
+  </header>
+  {% if b.p.jenis == "status" %}
+    {% if b.lama %}<p class="status-ganti"><span class="lama">{{ b.lama.teks }}</span> menjadi <span class="level level-{{ b.p.level }}">{{ b.p.teks }}</span></p>
+    {% else %}<p class="level level-{{ b.p.level }}">{{ b.p.teks }}</p>{% endif %}
+  {% elif b.lama %}
+  <div class="banding">
+    <section><p class="kecil">Sebelumnya{% if b.lama.terbit %}, terbit {{ b.lama.terbit|lokal(zona) }}{% endif %}</p><p class="teks-rekom">{{ b.lama_html }}</p></section>
+    <section><p class="kecil">Sesudahnya</p><p class="teks-rekom">{{ b.baru_html }}</p></section>
+  </div>
+  {% else %}
+  <details class="rekom"><summary>Lihat teks</summary><p class="teks-rekom">{{ b.baru_html }}</p></details>
+  {% endif %}
+  {% if b.p.url %}<p class="kecil"><a href="{{ b.p.url }}" target="_blank" rel="noopener">Buka laporan aslinya di MAGMA</a></p>{% endif %}
+</article>
+{% else %}
+<p class="kosong">Belum ada versi yang tercatat. Server mengecek MAGMA setiap menit; riwayat mulai terisi sejak PULIH berjalan.</p>
+{% endfor %}
+<p class="sumber">Sumber: {{ SUMBER_RESMI }}. {{ DISCLAIMER }}</p>
+{% endblock %}
