@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "data": {
+    "provinsi": "JAWA TENGAH",
+    "kab_kota": "MAGELANG",
+    "volcano": {
+      "id": 254,
+      "object_id1": 462,
+      "namobj": "MERAPI",
+      "fcode": "MB03050240",
+      "lcode": "0703",
+      "remark": "sering terlanda aliran awan panas, aliran lava, guguran batu pijar, gas beracun, dan lontaran batu pijar",
+      "indga": 3
+    },
+    "volcano_advisory": null,
+    "ground_movement": {
+      "id": 60428,
+      "objectid": 107515,
+      "unsur": "Tinggi",
+      "keterangan": "Daerah yang mempunyai tingkat kerentanan tinggi untuk terkena gerakan tanah. Pada Zona ini sering terjadi sering terjadi gerakan tanah, sedangkan gerakan tanah lama dan gerakan tanah baru masih aktif bergerak, akibat curah hujan yang tinggi dan erosi ku*",
+      "wilayah": "Jawa Tengah",
+      "zona": "004",
+      "lcode": "MB03050260"
+    },
+    "earthquake": {
+      "objectid": 3,
+      "krbid": "204",
+      "kelas": "Kawasan Rawan Bencana Gempabumi Rendah",
+      "namobj": "Kawasan berpotensi terlanda goncangan gempabumi dengan skala intensitas antara V-VI MMI (Modified Mercally Intensity).",
+      "lcode": "0204",
+      "fcode": "MB03050120"
+    },
+    "tsunami": null
+  }
+}

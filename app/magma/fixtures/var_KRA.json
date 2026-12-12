@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "gunung_api": {"code": "KRA", "nama": "Anak Krakatau", "status": 2, "koordinat": {"latitude": -6.102, "longitude": 105.423}, "elevation": 157},
+      "laporan_terakhir": {
+        "noticenumber": "202612042400",
+        "tanggal": "2026-12-04",
+        "dibuat_oleh": "Amri Puji Hidayatul Muslikhin",
+        "rekomendasi": "1. Masyarakat di sekitar Gunungapi Anak Krakatau dan pengunjung/wisatawan/pendaki tidak diperbolehkan memasuki dan melakukan kegiatan di dalam wilayah radius 2 km dari pusat erupsi Anak Krakatau. \r\n2. Masyarakat di sekitar Gunungapi Anak Krakatau dan pengunjung/wisatawan tidak diperbolehkan memasuki dan melakukan kegiatan di dalam wilayah radius 1 km dari pulau baru di sektor barat laut dan tenggara Gunungapi Anak Krakatau.\r\n3. Meningkatkan kewaspadaan terhadap ancaman bahaya lontaran batu pijar dan hujan abu lebat, serta potensi erupsi sekunder yang ditimbulkan oleh kontak panas lava, baik dengan air laut maupun air hujan dalam radius 2 km dari pusat erupsi Anak Krakatau.\r\n4. Masyarakat di wilayah pantai Provinsi Banten dan Lampung harap tenang dan jangan mempercayai isu-isu tentang erupsi Gunungapi Anak Krakatau yang akan menyebabkan tsunami, serta dapat melakukan kegiatan seperti biasa dengan senantiasa mengikuti arahan BPBD setempat.\r\n5. Untuk mengetahui informasi dapat menghubungi Pusat Vulkanologi dan Mitigasi Bencana Geologi, Badan Geologi (022) 7272606 di Bandung (Provinsi Jawa Barat) atau Pos Pengamatan Gunungapi Krakatau (0254) 651449 atau 085846324506 di Pasauran (Provinsi Banten)"
+      },
+      "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA/KRA/202612042400",
+      "share": {
+        "url": "https://magma.esdm.go.id/volcano/activity-report/0b1f5d40-6740-4529-93a3-dcaa2a040ced/detail",
+        "description": "Laporan 24 Jam Aktivitas Gunung Api Anak Krakatau. Tanggal 2026-12-04 pukul 00:00-24:00 WIB.",
+        "photo": "https://magma.vsi.esdm.go.id/img/ga/KRA/KRA202612042400.png"
+      }
+    }
+  ],
+  "links": {"first": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA?page=1", "next": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA?page=2", "prev": null},
+  "meta": {"current_page": 1, "per_page": 15, "total": 6156}
+}

@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"id": "38479f1c-a8ca-4716-9b48-42881c558061", "title": "KONFIRMASI VIDEO HOAKS G. ANAK KRAKATAU TANGGAL 4 JULI 2026", "route": "konfirmasi-video-hoaks-g-anak-krakatau-tanggal-4-juli-2026", "letter_number": "1159.Lap/GL.03/BGL/2026", "date": "2026-07-04T18:31:00Z", "author": "Muhamad Ryan Nuary Firdaus", "volcano": {"code": "KRA", "name": "Anak Krakatau"}, "thumbnail": "https://vsi.esdm.go.id/data/api/files/74fd5ea9-cbcd-4da7-818a-f5f2718983f0", "detail_url": "https://vsi.esdm.go.id/press-release/konfirmasi-video-hoaks-g-anak-krakatau-tanggal-4-juli-2026"},
+    {"id": "ac918abc-1cc9-4f14-bffc-3f3ce57bdf2e", "title": "GEJALA PENINGKATAN AKTIVITAS GUNUNGAPI ANAK KRAKATAU TANGGAL 27 JUNI 2026", "route": "gejala-peningkatan-aktivitas-gunungapi-anak-krakatau-tanggal-27-juni-2026", "letter_number": "1112.Lap/GL.03/BGL/2026", "date": "2026-06-27T19:21:00Z", "author": "Muhamad Ryan Nuary Firdaus", "volcano": {"code": "KRA", "name": "Anak Krakatau"}, "thumbnail": "https://vsi.esdm.go.id/data/api/files/38d4324b-8a26-44ae-ba42-dc5e16ca256b", "detail_url": "https://vsi.esdm.go.id/press-release/gejala-peningkatan-aktivitas-gunungapi-anak-krakatau-tanggal-27-juni-2026"}
+  ],
+  "links": {"first": "https://vsi.esdm.go.id/data/api/v2/press-release?page=1", "last": "https://vsi.esdm.go.id/data/api/v2/press-release?page=1", "prev": null, "next": null},
+  "meta": {"from": 1, "path": "https://vsi.esdm.go.id/data/api/v2/press-release", "to": 4, "total": 4, "current_page": 1, "last_page": 1, "per_page": 10}
+}

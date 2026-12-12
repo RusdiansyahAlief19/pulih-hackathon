@@ -1,0 +1,24 @@
+{
+ "success": true,
+ "data": {
+  "id": "425e2970-1de8-4678-aeaa-f272f1b3d69d",
+  "judul": "ANALISIS GEOLOGI KEJADIAN GEMPA BUMI DI 169 KM BARATLAUT TANIMBAR TANGGAL 2 November 2026",
+  "date": "2026-11-02 07:53:11",
+  "local_datetime": "2026-11-02 07:53:11",
+  "time_zone": "WIB",
+  "magnitude": 5.5,
+  "kedalaman": 130,
+  "latitude": -7.08,
+  "longitude": 130.07,
+  "lokasi": "TANIMBAR",
+  "kota_terdekat": "169 km BaratLaut TANIMBAR",
+  "zone": "WIB",
+  "intensitas": null,
+  "berpotensi_tsunami": false,
+  "url": "https://vsi.esdm.go.id/data/api/v2/earthquake-tsunami/425e2970-1de8-4678-aeaa-f272f1b3d69d",
+  "share": {
+   "url": "https://magma.esdm.go.id/earthquake/event-study/425e2970-1de8-4678-aeaa-f272f1b3d69d/detail",
+   "description": "ANALISIS GEOLOGI KEJADIAN GEMPA BUMI DI 169 KM BARATLAUT TANIMBAR TANGGAL 2 November 2026"
+  }
+ }
+}
