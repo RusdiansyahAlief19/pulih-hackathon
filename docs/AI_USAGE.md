@@ -1,7 +1,15 @@
 # Penggunaan AI
 
-Aturan lomba mewajibkan peserta mencantumkan penggunaan AI. Tambahkan baris setiap kali AI dipakai.
+Aturan lomba mewajibkan peserta mencantumkan penggunaan AI (Ketentuan Teknis bagian 9). Tambahkan baris setiap kali AI dipakai. Tim tetap bertanggung jawab atas seluruh kode.
 
 | Tanggal | Siapa | Alat | Untuk apa | Diperiksa oleh |
 | --- | --- | --- | --- | --- |
 | 10 Des 2026 | Zulfan | Claude | Rancangan produk, design.md, kerangka awal repo (baseline: klien MAGMA, worker, bot SMS, PWA, test, CI) | Tim |
+| 10 Des 2026 | Anca | Claude | Meninjau rancangan, membaca dokumentasi API dan peraturan lomba, menyusun rancangan v2, membuat kerangka awal kode MVP pasca-bencana (klien MAGMA, mesin aturan, halaman warga, layar posko, lembar cetak, admin, webhook SMS) beserta tes | Anca |
+| 10 Des 2026 | Anca | Claude | Membangun alur pra-bencana: model data RT/warga/petugas, worker pemantau MAGMA, antrean SMS berprioritas, absen warga, tugas jemput, pengingat dan eskalasi, mode simulasi, Mode Toa, tautan pantau BPBD, halaman data desa, beserta tes skenario | Anca |
+| 10 Des 2026 | Anca | Claude | Membangun Pusat Kendali (peta Leaflet, grafik Chart.js, linimasa, papan tugas), API dasbor, log kejadian, demo otomatis simulasi, skrip jalankan.bat/jalankan.sh | Anca |
+| 10 Des 2026 | Anca | Claude | Merombak Pusat Kendali menjadi berbasis peta Indonesia (semua gunung api, letusan, kajian gempa dari API MAGMA), API nasional, perbaikan jalankan.bat | Anca |
+| 10 Des 2026 | Anca | Claude | Menerapkan rancangan PULIH di atas kode yang ada: Pantau Perubahan (riwayat versi + perbandingan per kata), pengumuman posko dan panel petugas, Kartu Rumah Saya, bot SMS INFO/POSKO/DAFTAR/BERHENTI dengan SMS berurutan, kabar perubahan ke pelanggan, mode offline (service worker), Lembar Posko dan Layar Posko baru, tes otomatis, README | Anca |
+| 10 Des 2026 | Anca | Claude | Menyesuaikan versi paket agar bisa dipasang di Python 3.10, menguji ulang di Python 3.10 dan 3.13, pip-audit ulang | Anca |
+| 11-12 Des 2026 | Anca | Claude | Uji dan perbaikan mode live: pengaman alamat API dan batas login 1x/jam, pesan galat server tersensor, skrip cek_magma, penggabungan VEN filter dan daftar VEN, rekomendasi tetap tampil bila satu sumber gagal | Anca |
+| 12 Des 2026 | Anca | Claude | Menyatukan kode Anca ke repo tim: format dan lint ruff sesuai CI, konfigurasi pyproject, penggabungan catatan AI, PROGRES-ANCA.md | Anca |
