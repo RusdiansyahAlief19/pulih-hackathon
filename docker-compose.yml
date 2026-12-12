@@ -1,40 +1,40 @@
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: pulih
-      POSTGRES_USER: pulih
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    restart: unless-stopped
-
   web:
     build: .
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://pulih:${POSTGRES_PASSWORD}@db:5432/pulih
+      DATABASE_URL: postgresql+psycopg://sigap:${POSTGRES_PASSWORD}@db:5432/sigap
+      SESSION_HTTPS_ONLY: "true"
+      WORKER_EMBEDDED: "false"
     depends_on: [db]
     restart: unless-stopped
 
   worker:
     build: .
-    command: ["python", "-m", "worker.main"]
+    command: ["python", "-m", "app.worker"]
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://pulih:${POSTGRES_PASSWORD}@db:5432/pulih
-    depends_on: [db]
+      DATABASE_URL: postgresql+psycopg://sigap:${POSTGRES_PASSWORD}@db:5432/sigap
+      WORKER_EMBEDDED: "false"
+    depends_on: [db, web]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sigap
+      POSTGRES_DB: sigap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
     restart: unless-stopped
 
   caddy:
     image: caddy:2
-    ports:
-      - "80:80"
-      - "443:443"
+    ports: ["80:80", "443:443"]
     environment:
       DOMAIN: ${DOMAIN}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
     depends_on: [web]
     restart: unless-stopped
