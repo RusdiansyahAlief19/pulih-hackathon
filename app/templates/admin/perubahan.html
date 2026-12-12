@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block judul %}Pantau Perubahan · {{ desa.nama }}{% endblock %}
+{% block kelas_body %}admin{% endblock %}
+{% block isi %}
+{% set aktif = "perubahan" %}
+{% include "admin/_nav.html" %}
+{% set zona = desa.zona_waktu %}
+<h1>Pantau Perubahan</h1>
+<p class="kecil">Server mengecek MAGMA tiap menit dan mencatat setiap versi baru status dan rekomendasi. Saat ada perubahan,
+  pelanggan SMS (<b>DAFTAR</b>) dikabari otomatis. Halaman publik: <a href="/g/{{ desa.kode_gunung }}/perubahan?d={{ desa.slug }}" target="_blank">Pantau Perubahan G. {{ resmi.nama_gunung if resmi else desa.kode_gunung }}</a>.</p>
+{% if galat %}<p class="galat">MAGMA: {{ galat }}</p>{% endif %}
+
+<div class="grid-dua">
+<section class="kartu simulasi-form">
+  <h2>Latihan: simulasikan perubahan rekomendasi</h2>
+  <p class="kecil">Ubah teks di bawah, misalnya angka radius, lalu simpan. Versi ini berlabel <b>SIMULASI, bukan data resmi</b>,
+    hanya dikirim ke pelanggan bernomor uji, dan status resmi di Halaman Posko tidak berubah.</p>
+  {% if resmi %}
+  <form method="post" action="/admin/desa/{{ desa.slug }}/perubahan/simulasi" class="form form-lebar">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Teks rekomendasi (versi resmi terakhir: {{ resmi.sumber }}{% if resmi.terbit %}, terbit {{ resmi.terbit|lokal(zona) }}{% endif %})
+      <textarea name="teks" rows="12" maxlength="5000">{{ resmi.teks }}</textarea>
+    </label>
+    <button type="submit">Simpan sebagai simulasi</button>
+  </form>
+  {% else %}
+  <p class="kosong">Belum ada rekomendasi resmi yang tercatat untuk gunung ini.</p>
+  {% endif %}
+  {% if ada_simulasi %}
+  <form method="post" action="/admin/desa/{{ desa.slug }}/perubahan/akhiri">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-garis">Akhiri simulasi</button>
+  </form>
+  {% endif %}
+</section>
+<section>
+  <h2>Riwayat</h2>
+  {% for b in butir %}
+  <article class="kartu versi {% if b.p.simulasi %}simulasi{% endif %}">
+    <p class="versi-judul">{% if b.p.awal %}Versi pertama{% elif b.p.jenis == "status" %}Status berubah{% else %}Rekomendasi berubah{% endif %}
+      {% if b.p.simulasi %}<span class="lencana-simulasi">SIMULASI</span>{% endif %}</p>
+    <p class="kecil">{{ b.p.jenis }} · {{ b.p.diambil_pada|lokal(zona) }} · {{ b.p.sumber }} · {{ b.p.dibuat_oleh }}{% if b.lama and b.p.jenis == "rekomendasi" %} · {{ b.kata_berubah }} kata berbeda{% endif %}</p>
+    {% if b.p.jenis == "status" %}<p>{{ (b.lama.teks ~ " menjadi ") if b.lama else "" }}<b>{{ b.p.teks }}</b></p>
+    {% elif b.lama %}<p class="teks-rekom ringkas">{{ b.baru_html }}</p>{% endif %}
+  </article>
+  {% else %}
+  <p class="kosong">Belum ada riwayat.</p>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}

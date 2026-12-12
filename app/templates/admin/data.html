@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block judul %}Data desa · {{ desa.nama }}{% endblock %}
+{% block kelas_body %}admin{% endblock %}
+{% block isi %}
+{% set aktif = "data" %}
+{% include "admin/_nav.html" %}
+
+<section class="kartu">
+  <h2 class="judul-kartu">Profil desa</h2>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/data/desa" class="form-baris">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nama desa <input name="nama" value="{{ desa.nama }}" required maxlength="200"></label>
+    <label>Gunung api (daftar MAGMA)
+      <select name="kode_gunung">{% for g in gunung %}<option value="{{ g.ga_code }}" {% if g.ga_code == desa.kode_gunung %}selected{% endif %}>{{ g.ga_nama_gapi }} ({{ g.ga_code }})</option>{% endfor %}</select>
+    </label>
+    <label>Zona waktu
+      <select name="zona_waktu">{% for z, s in zona.items() %}<option value="{{ z }}" {% if z == desa.zona_waktu %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+    </label>
+    <label>Nomor HP gateway SMS (ditampilkan ke warga) <input name="nomor_sms" value="{{ desa.nomor_sms or '' }}" maxlength="30"></label>
+    <label>Nomor BPBD kabupaten <input name="nomor_bpbd" value="{{ desa.nomor_bpbd or '' }}" maxlength="30" placeholder="08xx"></label>
+    <button type="submit">Simpan profil</button>
+  </form>
+</section>
+
+<section class="kartu">
+  <h2 class="judul-kartu">Dusun dan zona KRB</h2>
+  <p class="kecil">Isi koordinat dusun lalu tekan "Isi zona dari MAGMA" (endpoint my-location). Zona manual hanya untuk desa fiktif atau saat API tidak tersedia.</p>
+  <table class="tabel">
+    <thead><tr><th>Dusun</th><th>Zona</th><th>Koordinat, titik kumpul, zona manual</th><th></th></tr></thead>
+    <tbody>
+    {% for d in desa.dusun %}
+      <tr>
+        <td><b>{{ d.nama }}</b><br><span class="kecil">SMS: {{ d.kode }}</span></td>
+        <td>{{ LABEL_KRB.get(d.krb) }}<br><span class="kecil">{{ d.krb_sumber or "" }}</span></td>
+        <td>
+          <form method="post" action="/admin/desa/{{ desa.slug }}/data/dusun/{{ d.id }}" class="form-mini">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input name="lat" value="{{ d.lat if d.lat is not none else '' }}" placeholder="lintang" size="8">
+            <input name="lon" value="{{ d.lon if d.lon is not none else '' }}" placeholder="bujur" size="8">
+            <input name="titik_kumpul" value="{{ d.titik_kumpul or '' }}" placeholder="titik kumpul" maxlength="200">
+            <select name="krb"><option value="">zona manual…</option>{% for k in [0,1,2,3] %}<option value="{{ k }}">{{ LABEL_KRB.get(k) }}</option>{% endfor %}</select>
+            <button class="tombol-kecil">Simpan</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="/admin/desa/{{ desa.slug }}/dusun/{{ d.id }}/zona"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">Isi zona dari MAGMA</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/data/dusun" class="form-baris">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nama dusun baru <input name="nama" required maxlength="120"></label>
+    <label>Kode SMS <input name="kode" required maxlength="20" placeholder="DUSUN5"></label>
+    <label>Titik kumpul <input name="titik_kumpul" maxlength="200"></label>
+    <label>Lintang <input name="lat"></label>
+    <label>Bujur <input name="lon"></label>
+    <button type="submit">Tambah dusun</button>
+  </form>
+</section>
+
+<section class="kartu">
+  <h2 class="judul-kartu">RT</h2>
+  <table class="tabel">
+    <thead><tr><th>Dusun</th><th>RT</th><th>KK rentan</th><th>Warga terdaftar</th><th>Titik kumpul</th></tr></thead>
+    <tbody>
+    {% for d in desa.dusun %}{% for r in d.rt %}
+      <tr><td>{{ d.nama }}</td><td>{{ r.kode }}</td><td>{{ r.rentan_kk }}</td><td>{{ jumlah_warga.get(r.id, 0) }}</td><td>{{ r.titik_kumpul or d.titik_kumpul or "-" }}</td></tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/data/rt" class="form-baris">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Dusun <select name="dusun_id">{% for d in desa.dusun %}<option value="{{ d.id }}">{{ d.nama }}</option>{% endfor %}</select></label>
+    <label>Kode RT <input name="kode" required placeholder="RT07" maxlength="10"></label>
+    <label>Jumlah KK rentan <input type="number" name="rentan_kk" min="0" max="999" value="0"></label>
+    <label class="lebar">Titik kumpul RT (opsional) <input name="titik_kumpul" maxlength="200"></label>
+    <button type="submit">Tambah RT</button>
+  </form>
+</section>
+
+<section class="kartu">
+  <h2 class="judul-kartu">Petugas dan cadangan</h2>
+  <p class="kecil">Tugas siaga dikirim ke petugas berwilayah (Kadus, Ketua RT). Jabatan yang diawali "Posko" menerima tugas dusun yang tidak bisa diakses dan info letusan. Hanya petugas bertanda <b>uji</b> yang menerima SIMULASI.</p>
+  <table class="tabel">
+    <thead><tr><th>Jabatan</th><th>Nomor</th><th>Wilayah</th><th>Cadangan</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for p in petugas %}
+      <tr class="{% if not p.aktif %}redup{% endif %}">
+        <td><b>{{ p.jabatan }}</b>{% if p.nama %}<br><span class="kecil">{{ p.nama }}</span>{% endif %}</td>
+        <td>{{ p.nomor }}{% if p.ntfy_topik %}<br><span class="kecil">ntfy: {{ p.ntfy_topik }}</span>{% endif %}</td>
+        <td>{{ p.rt.kode ~ " · " ~ p.rt.dusun.nama if p.rt else (p.dusun.nama if p.dusun else "-") }}</td>
+        <td>{{ p.cadangan.jabatan if p.cadangan else "-" }}</td>
+        <td>{{ "aktif" if p.aktif else "nonaktif" }}{% if p.uji %} · uji{% endif %}</td>
+        <td><form method="post" action="/admin/desa/{{ desa.slug }}/data/petugas/{{ p.id }}/aktif"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">{{ "Nonaktifkan" if p.aktif else "Aktifkan" }}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/data/petugas" class="form-baris">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Jabatan <input name="jabatan" required maxlength="80" placeholder="Ketua RT07"></label>
+    <label>Nama (opsional) <input name="nama" maxlength="80"></label>
+    <label>Nomor HP <input name="nomor" required maxlength="30" placeholder="08xx"></label>
+    <label>Wilayah
+      <select name="wilayah"><option value="">tanpa wilayah (Posko, Babinsa)</option>
+        {% for d in desa.dusun %}<option value="d:{{ d.id }}">{{ d.nama }}</option>{% for r in d.rt %}<option value="r:{{ r.id }}">  {{ r.kode }} · {{ d.nama }}</option>{% endfor %}{% endfor %}
+      </select>
+    </label>
+    <label>Cadangan
+      <select name="cadangan_id"><option value="">-</option>{% for p in petugas %}<option value="{{ p.id }}">{{ p.jabatan }}</option>{% endfor %}</select>
+    </label>
+    <label>Topik ntfy (opsional) <input name="ntfy_topik" maxlength="80"></label>
+    <label class="cek"><input type="checkbox" name="uji" value="ya"> Nomor uji (menerima SIMULASI)</label>
+    <button type="submit">Tambah petugas</button>
+  </form>
+</section>
+
+<section class="kartu">
+  <h2 class="judul-kartu">Warga terdaftar</h2>
+  <p class="kecil">Warga bisa mendaftar sendiri dengan SMS <b>DAFTAR RT03 nama</b> ke {{ desa.nomor_sms or "nomor gateway" }}, dan berhenti dengan <b>BERHENTI</b>. Yang disimpan hanya nomor, RT, dan nama panggilan.</p>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/data/warga/impor" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Impor, satu warga per baris: <code>nomor, RT03, nama</code> atau <code>nomor, DUSUN2, RT03, nama</code>
+      <textarea name="baris" rows="4" placeholder="081234567890, RT03, Pak Darto"></textarea></label>
+    <label class="cek"><input type="checkbox" name="uji" value="ya"> Tandai sebagai nomor uji (untuk latihan)</label>
+    <button type="submit">Impor warga</button>
+  </form>
+  <table class="tabel">
+    <thead><tr><th>Nomor</th><th>Nama</th><th>RT</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for w in warga %}
+      <tr class="{% if not w.aktif %}redup{% endif %}">
+        <td>{{ w.nomor }}</td><td>{{ w.nama or "-" }}</td><td>{{ w.rt.kode }} · {{ w.rt.dusun.nama }}</td>
+        <td>{{ "aktif" if w.aktif else "berhenti" }}{% if w.uji %} · uji{% endif %} · {{ w.sumber }}</td>
+        <td class="aksi">
+          <form method="post" action="/admin/desa/{{ desa.slug }}/data/warga/{{ w.id }}/uji"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">{{ "Bukan uji" if w.uji else "Jadikan uji" }}</button></form>
+          <form method="post" action="/admin/desa/{{ desa.slug }}/data/warga/{{ w.id }}/aktif"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">{{ "Nonaktifkan" if w.aktif else "Aktifkan" }}</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

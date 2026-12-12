@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ csrf }}">
+  <title>Pusat Kendali · {{ desa.nama }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 27 L12 10 L20 10 L29 27 Z' fill='%23F0833A'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/pusat-kendali.css">
+</head>
+<body class="pk">
+
+<header class="pk-atas">
+  <a class="pk-merek" href="/admin/desa/{{ desa.slug }}/dashboard">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 L12 10 L20 10 L29 27 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 6 q3 -3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>PULIH</span>
+  </a>
+  <span class="pk-desa">{{ desa.nama }}</span>
+  <div class="pk-pandang" role="group" aria-label="Sudut pandang peta">
+    <button type="button" data-pandang="indonesia">Indonesia</button>
+    <button type="button" data-pandang="desa">Desa</button>
+  </div>
+  <div class="pk-pita" id="pita"></div>
+  <div class="pk-jam"><span id="jam">--.--</span> {{ SINGKATAN.get(desa.zona_waktu, "") }}</div>
+  <details class="pk-menu">
+    <summary aria-label="Menu">Menu</summary>
+    <nav>
+      <a href="/admin/desa/{{ desa.slug }}/pengumuman">Pengumuman posko</a>
+      <a href="/admin/desa/{{ desa.slug }}/perubahan">Pantau Perubahan</a>
+      <a href="/admin/desa/{{ desa.slug }}">Kondisi dusun</a>
+      <a href="/admin/desa/{{ desa.slug }}/data">Data desa</a>
+      <a href="/d/{{ desa.slug }}" target="_blank">Halaman Posko</a>
+      <a href="/d/{{ desa.slug }}/layar" target="_blank">Layar posko</a>
+      <a href="/d/{{ desa.slug }}/cetak" target="_blank">Cetak Lembar Posko</a>
+      <a href="{{ url_pantau }}" target="_blank">Tautan pantau BPBD</a>
+      <label class="pk-cek"><input type="checkbox" id="bunyi"> Bunyi saat ada minta jemput</label>
+      <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pk-tautan">Keluar ({{ admin }})</button></form>
+    </nav>
+  </details>
+</header>
+
+{% if pesan %}<div class="pk-pesan" role="status">{{ pesan }}</div>{% endif %}
+
+<div id="peta" aria-label="Peta gunung api dan desa"></div>
+
+<!-- Panel kiri: status resmi, gunung api nasional, situasi desa -->
+<aside class="pk-kiri">
+  <section class="pk-status" id="status">
+    <p class="pk-kecil" id="status-nama">Memuat status dari MAGMA</p>
+    <p class="pk-level" id="status-level">&nbsp;</p>
+    <p class="pk-kecil" id="status-sejak"></p>
+    <details class="pk-rekom" id="rekom" hidden>
+      <summary>Rekomendasi PVMBG terbaru</summary>
+      <p id="rekom-teks"></p>
+    </details>
+    <p class="pk-sumber" id="status-sumber">Sumber: MAGMA Indonesia, PVMBG. PULIH bukan kanal peringatan resmi PVMBG.</p>
+  </section>
+
+  <section class="pk-nasional">
+    <h2>Gunung api Indonesia</h2>
+    <div class="pk-batang-level" id="batang-level" role="group" aria-label="Saring gunung menurut level"></div>
+    <p class="pk-kecil" id="nasional-sumber"></p>
+  </section>
+
+  <section class="pk-situasi" id="situasi">
+    <h2 id="situasi-judul">Situasi desa</h2>
+    <div id="situasi-isi"><p class="pk-kecil">Memuat…</p></div>
+  </section>
+</aside>
+
+<!-- Laci kanan -->
+<aside class="pk-laci" id="laci">
+  <div class="pk-tab" role="tablist">
+    <button role="tab" data-tab="linimasa" aria-selected="true">Linimasa</button>
+    <button role="tab" data-tab="tugas">Tugas <span class="pk-hitung" id="hitung-tugas"></span></button>
+    <button role="tab" data-tab="dusun">Dusun</button>
+    <button role="tab" data-tab="grafik">Grafik</button>
+    <button role="tab" data-tab="aksi">Aksi</button>
+  </div>
+
+  <section class="pk-panel" data-panel="linimasa">
+    <ol id="linimasa" class="pk-linimasa"></ol>
+  </section>
+
+  <section class="pk-panel" data-panel="tugas" hidden>
+    <p class="pk-kecil">Petugas membalas lewat SMS: <b>1 T12</b> selesai, <b>2 T12 kendala</b> butuh bantuan, <b>3 T12</b> tidak bisa.</p>
+    <div id="tugas"></div>
+  </section>
+
+  <section class="pk-panel" data-panel="dusun" hidden>
+    <div class="pk-segmen" role="group" aria-label="Warna dusun di peta">
+      <button data-mode="absen" class="aktif">Absen</button>
+      <button data-mode="kondisi">Kondisi lapangan</button>
+      <button data-mode="zona">Zona KRB</button>
+    </div>
+    <div id="daftar-dusun"></div>
+  </section>
+
+  <section class="pk-panel" data-panel="grafik" hidden>
+    <h3>Absen warga</h3>
+    <div class="pk-donat"><canvas id="grafik-donat"></canvas><div><b id="donat-persen">–</b><span>sudah mengungsi</span></div></div>
+    <h3>Warga sudah mengungsi sejak aktivasi</h3>
+    <div class="pk-grafik"><canvas id="grafik-kurva"></canvas><p class="pk-kosong" id="kurva-kosong">Kurva muncul setelah aktivasi dimulai.</p></div>
+    <h3>Progres per dusun</h3>
+    <div class="pk-grafik"><canvas id="grafik-dusun"></canvas></div>
+  </section>
+
+  <section class="pk-panel" data-panel="aksi" hidden>
+    <div id="aktivasi-aksi" {% if not akt %}hidden{% endif %}>
+      <h3>Aktivasi berjalan</h3>
+      <div class="pk-baris">
+        <form method="post" id="form-autopilot" {% if akt %}action="/admin/desa/{{ desa.slug }}/aktivasi/{{ akt.id }}/autopilot"{% endif %} {% if not (akt and akt.simulasi) %}hidden{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pk-tombol {% if akt and akt.autopilot %}nyala{% endif %}" id="tombol-autopilot">{{ "Matikan demo otomatis" if akt and akt.autopilot else "Nyalakan demo otomatis" }}</button></form>
+        <form method="post" id="form-tutup" {% if akt %}action="/admin/desa/{{ desa.slug }}/aktivasi/{{ akt.id }}/tutup"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pk-tombol pk-tombol-hantu">Tutup aktivasi</button></form>
+      </div>
+      <p class="pk-kecil">Demo otomatis membuat balasan warga dan petugas uji secara bertahap, khusus simulasi.</p>
+    </div>
+
+    <h3>Simulasi latihan</h3>
+    <p class="pk-kecil">Pesan diberi label SIMULASI dan hanya dikirim ke nomor uji. Status resmi yang tampil ke warga tidak berubah.</p>
+    <form method="post" action="/admin/desa/{{ desa.slug }}/simulasi" class="pk-form-dua">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Dari <select name="level_sebelum">{% for k, v in LEVEL.items() %}<option value="{{ k }}" {% if k == 2 %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+      <label>Ke <select name="level">{% for k, v in LEVEL.items() %}<option value="{{ k }}" {% if k == 3 %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+      <button class="pk-tombol pk-tombol-utama">Mulai simulasi</button>
+    </form>
+
+    <h3>Mode Toa</h3>
+    <p class="pk-kecil">Buka <a href="{{ url_toa }}" target="_blank">halaman Mode Toa</a> di perangkat masjid yang tersambung ke pengeras suara, tekan Aktifkan, lalu tinggalkan.</p>
+    <form method="post" action="/admin/desa/{{ desa.slug }}/toa" class="pk-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="pk-pilihan">{% for d in desa.dusun %}<label class="pk-cek"><input type="checkbox" name="dusun" value="{{ d.id }}" {% if (d.krb or 0) >= 2 %}checked{% endif %}> {{ d.nama }} <small>{{ LABEL_KRB.get(d.krb) }}</small></label>{% endfor %}</div>
+      <input name="tambahan" maxlength="200" placeholder="Pesan tambahan desa, boleh kosong" aria-label="Pesan tambahan desa">
+      <label class="pk-cek"><input type="checkbox" name="yakin" value="ya" required> Saya sudah memastikan pengumuman ini perlu dibunyikan</label>
+      <button class="pk-tombol pk-tombol-bahaya">Bunyikan toa</button>
+    </form>
+    {% if toa_terakhir %}<p class="pk-kecil">Terakhir dibunyikan {{ toa_terakhir.dibuat_pada|lokal(desa.zona_waktu) }} oleh {{ toa_terakhir.dibuat_oleh }}.</p>{% endif %}
+
+    <h3>Kirim ke BPBD</h3>
+    <p class="pk-kecil" id="teks-bpbd"></p>
+    <div class="pk-baris">
+      {% if nomor_bpbd %}
+      <a class="pk-tombol pk-tombol-utama" id="sms-bpbd" href="#">Kirim SMS ke BPBD</a>
+      <a class="pk-tombol" id="wa-bpbd" href="#" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
+      {% else %}<p class="pk-kecil">Isi nomor BPBD di <a href="/admin/desa/{{ desa.slug }}/data">Data desa</a> untuk mengaktifkan tombol kirim.</p>{% endif %}
+      <a class="pk-tombol pk-tombol-hantu" href="{{ url_pantau }}" target="_blank">Buka tautan pantau</a>
+    </div>
+  </section>
+</aside>
+
+<!-- Lapisan dan peta dasar -->
+<section class="pk-lapisan" aria-label="Lapisan peta">
+  <div class="pk-segmen kecil" role="group" aria-label="Peta dasar">
+    <button data-dasar="satelit" class="aktif">Satelit</button>
+    <button data-dasar="jalan">Jalan</button>
+    <button data-dasar="gelap">Gelap</button>
+  </div>
+  <label class="pk-cek"><input type="checkbox" data-lapis="gunung" checked> Gunung api</label>
+  <label class="pk-cek"><input type="checkbox" data-lapis="letusan" checked> Letusan terbaru</label>
+  <label class="pk-cek"><input type="checkbox" data-lapis="gempa" checked> Kajian gempa terbaru</label>
+  <label class="pk-cek"><input type="checkbox" data-lapis="desa" checked> Dusun desa</label>
+  <label class="pk-cek"><input type="checkbox" data-lapis="cincin" checked> Cincin jarak dari kawah</label>
+  {% if krb_wms_aktif() %}<label class="pk-cek"><input type="checkbox" data-lapis="krb" checked> Zona KRB resmi (WMS MAGMA)</label>{% endif %}
+</section>
+
+<aside class="pk-detail" id="detail" hidden></aside>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script>
+  window.PK = {
+    slug: {{ desa.slug|tojson }},
+    api: {{ ("/admin/desa/" ~ desa.slug ~ "/api/dasbor")|tojson }},
+    apiNasional: {{ ("/admin/desa/" ~ desa.slug ~ "/api/nasional")|tojson }},
+    nomorBpbd: {{ nomor_bpbd|tojson }},
+    urlPantau: {{ url_pantau|tojson }},
+    level: {{ LEVEL|tojson }},
+    krbWms: {{ krb_wms_aktif()|tojson }},
+  };
+</script>
+<script src="/static/pusat-kendali.js"></script>
+</body>
+</html>

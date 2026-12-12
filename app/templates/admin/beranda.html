@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block isi %}
+<h1>Pilih desa</h1>
+<ul>{% for d in desa %}<li><a href="/admin/desa/{{ d.slug }}">{{ d.nama }}</a></li>{% endfor %}</ul>
+{% endblock %}

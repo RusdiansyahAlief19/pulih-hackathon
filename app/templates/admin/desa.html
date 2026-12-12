@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block judul %}Admin · {{ desa.nama }}{% endblock %}
+{% block kelas_body %}admin{% endblock %}
+{% block isi %}
+{% set aktif = "kondisi" %}
+{% include "admin/_nav.html" %}
+<p class="kecil">Tampilan untuk pengungsi:
+  <a href="/d/{{ desa.slug }}" target="_blank">Halaman Posko</a> ·
+  <a href="/d/{{ desa.slug }}/layar" target="_blank">Mode Layar Posko</a> ·
+  <a href="/d/{{ desa.slug }}/cetak" target="_blank">Lembar Info Posko (cetak)</a> ·
+  SMS <b>CEK DUSUN1</b> ke {{ desa.nomor_sms or "nomor gateway" }}</p>
+
+{% set ringkas = true %}
+{% include "_kartu_gunung.html" %}
+
+<h2>Perbarui kondisi dusun</h2>
+<p class="kecil">Isi dari laporan lapangan BPBD, TNI/Polri, relawan, atau perangkat desa. Data ini tampil dengan label "{{ SUMBER_LAPANGAN }}", terpisah dari data PVMBG.</p>
+{% for d in r.dusun %}
+<section class="kartu admin-dusun kondisi-{{ d.kondisi }}">
+  <div class="admin-dusun-atas">
+    <div>
+      <p class="nama">{{ d.dusun.nama }} <span class="krb">{{ d.label_krb }}</span></p>
+      <p class="kecil">Sekarang: <b>{{ d.kondisi_label }}</b>{% if d.laporan %} ({{ d.laporan.sumber_laporan }}, {{ d.laporan.dilaporkan_pada|lokal(desa.zona_waktu) }}, dicatat {{ d.laporan.dicatat_oleh }}){% endif %}</p>
+      {% if d.tindakan %}<p class="kecil">Tindakan resmi: {{ d.tindakan.teks }}</p>{% endif %}
+    </div>
+  </div>
+  <form method="post" action="/admin/desa/{{ desa.slug }}/dusun/{{ d.dusun.id }}/kondisi" class="form-baris">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Kondisi
+      <select name="kondisi">{% for k, label in KONDISI.items() %}<option value="{{ k }}" {% if k == d.kondisi %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>Sumber laporan
+      <select name="sumber_laporan">{% for s in SUMBER_LAPORAN %}<option>{{ s }}</option>{% endfor %}</select>
+    </label>
+    <label>Waktu laporan <input type="datetime-local" name="waktu_lapor"></label>
+    <label class="lebar">Catatan singkat <input name="catatan" maxlength="140" placeholder="mis. jalan masuk tertutup material, 3 rumah rusak atap"></label>
+    <button type="submit">Simpan</button>
+  </form>
+</section>
+{% endfor %}
+{% endblock %}

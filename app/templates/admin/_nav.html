@@ -1,0 +1,12 @@
+<nav class="nav-admin">
+  <span class="nav-desa">PULIH · {{ desa.nama }}</span>
+  <a href="/admin/desa/{{ desa.slug }}/dashboard" {% if aktif == "dashboard" %}class="aktif"{% endif %}>Pusat Kendali</a>
+  <a href="/admin/desa/{{ desa.slug }}/pengumuman" {% if aktif == "pengumuman" %}class="aktif"{% endif %}>Pengumuman</a>
+  <a href="/admin/desa/{{ desa.slug }}/perubahan" {% if aktif == "perubahan" %}class="aktif"{% endif %}>Pantau Perubahan</a>
+  <a href="/admin/desa/{{ desa.slug }}" {% if aktif == "kondisi" %}class="aktif"{% endif %}>Kondisi dusun</a>
+  <a href="/admin/desa/{{ desa.slug }}/data" {% if aktif == "data" %}class="aktif"{% endif %}>Data desa</a>
+  <a href="/d/{{ desa.slug }}/cetak" target="_blank">Cetak Lembar Posko</a>
+  <a href="/d/{{ desa.slug }}" target="_blank">Halaman Posko</a>
+  <form method="post" action="/admin/logout" class="nav-keluar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">Keluar</button></form>
+</nav>
+{% if pesan %}<p class="pesan">{{ pesan }}</p>{% endif %}

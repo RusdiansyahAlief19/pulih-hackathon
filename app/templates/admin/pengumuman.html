@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block judul %}Pengumuman posko · {{ desa.nama }}{% endblock %}
+{% block kelas_body %}admin{% endblock %}
+{% block isi %}
+{% set aktif = "pengumuman" %}
+{% include "admin/_nav.html" %}
+{% set zona = desa.zona_waktu %}
+<div class="grid-dua">
+<section>
+  <h1>Tulis pengumuman</h1>
+  <p class="kecil">Tulis sekali, tampil di Halaman Posko, Lembar Posko, Kartu Rumah (untuk kepulangan), dan balasan SMS <b>POSKO</b>.
+    Pengumuman bukan data PVMBG, jadi selalu tampil dengan sumber dan nama petugas.</p>
+  {% if galat %}<p class="galat" role="alert">{{ galat }}</p>{% endif %}
+  <form method="post" class="form form-lebar">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Kategori
+      <select name="kategori" required>
+        {% for k, l in KATEGORI.items() %}<option value="{{ k }}" {% if isian.kategori == k %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Untuk dusun (khusus kepulangan)
+      <select name="dusun_id">
+        <option value="">Seluruh desa</option>
+        {% for d in desa.dusun %}<option value="{{ d.id }}" {% if isian.dusun_id == d.id|string %}selected{% endif %}>{{ d.nama }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Isi pengumuman
+      <textarea name="isi" rows="4" maxlength="600" required placeholder="mis. Warga Dusun 1 belum diizinkan kembali sampai ada keputusan Pemkab.">{{ isian.isi or "" }}</textarea>
+    </label>
+    <label>Sumber
+      <input name="sumber" maxlength="200" required value="{{ isian.sumber or "" }}" placeholder="mis. Surat BPBD Kab. Lumajang No. 360/123/2026">
+    </label>
+    <label>Nama petugas
+      <input name="petugas" maxlength="80" required value="{{ isian.petugas or "" }}" placeholder="mis. Dimas, relawan informasi">
+    </label>
+    <label>Berlaku sampai (boleh kosong)
+      <input type="datetime-local" name="berlaku_sampai" value="{{ isian.berlaku_sampai or "" }}">
+    </label>
+    <label class="cek"><input type="checkbox" name="simulasi" value="ya"> Ini latihan (diberi label SIMULASI)</label>
+    <button type="submit">Terbitkan pengumuman</button>
+  </form>
+</section>
+<section>
+  <h2>Pengumuman</h2>
+  {% for p in semua %}
+  {% set berlaku_ini = p.id in berlaku %}
+  <article class="kartu pengumuman kategori-{{ p.kategori }} {% if not berlaku_ini %}redup{% endif %}">
+    <p class="chip">{{ label(p) }}</p>
+    {% if p.simulasi %}<p class="lencana-simulasi">SIMULASI</p>{% endif %}
+    <p class="isi-pengumuman">{{ p.isi }}</p>
+    <p class="sumber">Sumber: {{ p.sumber }}. {{ p.petugas }}, {{ p.dibuat_pada|lokal(zona) }}.
+      {% if p.berlaku_sampai %}Sampai {{ p.berlaku_sampai|lokal(zona) }}.{% endif %}
+      {% if p.dicabut %}<b>Dicabut.</b>{% elif not berlaku_ini %}<b>Sudah lewat masa berlaku.</b>{% endif %}</p>
+    {% if berlaku_ini %}
+    <form method="post" action="/admin/desa/{{ desa.slug }}/pengumuman/{{ p.id }}/cabut">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tombol-kecil">Cabut pengumuman</button>
+    </form>
+    {% endif %}
+  </article>
+  {% else %}
+  <p class="kosong">Belum ada pengumuman. Pengungsi yang membuka Kartu Rumah akan melihat "Belum ada pengumuman kepulangan untuk desa Anda".</p>
+  {% endfor %}
+</section>
+</div>
+{% endblock %}
