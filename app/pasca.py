@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.waktu import as_utc
 
 SUMBER_RESMI = "MAGMA Indonesia, PVMBG"
 DISCLAIMER = "PULIH bukan kanal peringatan resmi PVMBG."
+HARI_PERUBAHAN = 7  # kotak "Yang berubah" di Lembar Posko tampil untuk perubahan 7 hari terakhir
 SUMBER_LAPANGAN = "Laporan lapangan posko/desa"
 
 KONDISI = {
@@ -47,6 +48,7 @@ class Ringkasan:
     letusan: dict | None = None
     pengumuman: list[Pengumuman] = field(default_factory=list)
     perubahan: Perubahan | None = None
+    kalimat_berubah: list = field(default_factory=list)  # PasanganKalimat dari perubahan 7 hari terakhir
     galat: str | None = None
     dibuat_pada: datetime = field(default_factory=utcnow)
 
@@ -66,7 +68,7 @@ def kondisi_terbaru(dusun: Dusun) -> LaporanKondisi | None:
 
 def buat_ringkasan(db: Session, client: MagmaClient, desa: Desa) -> Ringkasan:
     from app.pengumuman import aktif
-    from app.perubahan import perubahan_terbaru
+    from app.perubahan import PasanganKalimat, kalimat_berubah, perubahan_terbaru, sebelumnya
 
     gunung = rekom = letusan = None
     khusus: list[dict] = []
@@ -98,6 +100,13 @@ def buat_ringkasan(db: Session, client: MagmaClient, desa: Desa) -> Ringkasan:
         pengumuman=aktif(db, desa),
         perubahan=perubahan_terbaru(db, desa.kode_gunung),
     )
+    p = r.perubahan
+    if p is not None and as_utc(p.diambil_pada) >= r.dibuat_pada - timedelta(days=HARI_PERUBAHAN):
+        lama = sebelumnya(db, p)
+        if lama is not None:
+            r.kalimat_berubah = (
+                kalimat_berubah(lama.teks, p.teks) if p.jenis == "rekomendasi" else [PasanganKalimat(lama.teks, p.teks)]
+            )
     for d in desa.dusun:
         lap = kondisi_terbaru(d)
         kondisi = lap.kondisi if lap else "belum_dicek"

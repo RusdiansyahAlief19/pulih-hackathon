@@ -39,6 +39,16 @@
     <p class="versi-judul">{% if b.p.awal %}Versi pertama{% elif b.p.jenis == "status" %}Status berubah{% else %}Rekomendasi berubah{% endif %}
       {% if b.p.simulasi %}<span class="lencana-simulasi">SIMULASI</span>{% endif %}</p>
     <p class="kecil">{{ b.p.jenis }} · {{ b.p.diambil_pada|lokal(zona) }} · {{ b.p.sumber }} · {{ b.p.dibuat_oleh }}{% if b.lama and b.p.jenis == "rekomendasi" %} · {{ b.kata_berubah }} kata berbeda{% endif %}</p>
+    {% set j = jejak.get(b.p.id) %}
+    {% if j %}
+    {% set nama_status = {"terkirim": "terkirim", "kering": "mode demo (tidak dikirim ke operator)", "antre": "menunggu", "gagal": "gagal"} %}
+    <p class="jejak" data-jejak="{{ b.p.id }}">
+      {% if j.terbit %}Terbit di MAGMA <b>{{ j.terbit|lokal_pendek(zona) }}</b> &rarr; tercatat PULIH <b>{{ j.tercatat|lokal_pendek(zona) }}</b> ({{ j.menit_tercatat }} menit)
+      {% else %}{% if b.p.simulasi %}Simulasi dibuat{% else %}Tercatat PULIH{% endif %} <b>{{ j.tercatat|lokal_pendek(zona) }}</b> (waktu terbit tidak tersedia){% endif %}
+      &rarr; SMS ke <b>{{ j.nomor }}</b> nomor ({{ j.bagian }} bagian):
+      {% for st, n in j.per_status|dictsort %}{{ n }} {{ nama_status.get(st, st) }}{% if not loop.last %}, {% endif %}{% else %}tidak ada SMS{% endfor %}{% if j.terkirim_terakhir %}, terkirim terakhir <b>{{ j.terkirim_terakhir|lokal_pendek(zona) }}</b> ({{ j.menit_terkirim }} menit setelah tercatat){% endif %}.
+    </p>
+    {% endif %}
     {% if b.p.jenis == "status" %}<p>{{ (b.lama.teks ~ " menjadi ") if b.lama else "" }}<b>{{ b.p.teks }}</b></p>
     {% elif b.lama %}<p class="teks-rekom ringkas">{{ b.baru_html }}</p>{% endif %}
   </article>

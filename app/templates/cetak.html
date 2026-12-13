@@ -41,7 +41,18 @@
       <p class="kecil">Rekomendasi PVMBG ({{ r.rekomendasi.jenis }}, terbit {{ r.rekomendasi.terbit|lokal(zona) }}):</p>
       <p class="teks-rekom lembar-rekom">{{ r.rekomendasi.teks }}</p>
       {% endif %}
-      {% if r.perubahan %}<p class="lembar-ubah">{% if r.perubahan.simulasi %}SIMULASI, bukan data resmi. {% endif %}{{ "Rekomendasi" if r.perubahan.jenis == "rekomendasi" else "Status" }} berubah {{ r.perubahan.diambil_pada|lokal(zona) }}. Bandingkan versi lama dan baru di Pantau Perubahan (pindai QR).</p>{% endif %}
+      {% if r.kalimat_berubah %}
+      <div class="lembar-berubah{% if r.perubahan.simulasi %} simulasi{% endif %}">
+        {% if r.perubahan.simulasi %}<p class="label-simulasi-besar">SIMULASI, BUKAN DATA RESMI</p>{% endif %}
+        <h2>Yang berubah <span class="kecil">({{ "rekomendasi" if r.perubahan.jenis == "rekomendasi" else "status" }}, tercatat {{ r.perubahan.diambil_pada|lokal(zona) }}; dikutip apa adanya dari {{ SUMBER_RESMI }})</span></h2>
+        {% for k in r.kalimat_berubah %}
+        <p class="pasangan">
+          {% if k.lama %}<span class="kecil">Sebelumnya:</span> <s class="kalimat-lama">{{ k.lama }}</s>{% else %}<span class="kecil">Sebelumnya: kalimat ini tidak ada.</span>{% endif %}<br>
+          {% if k.baru %}<span class="kecil">Sekarang:</span> <b><u class="kalimat-baru">{{ k.baru }}</u></b>{% else %}<span class="kecil">Sekarang: kalimat ini tidak ada lagi.</span>{% endif %}
+        </p>
+        {% endfor %}
+      </div>
+      {% elif r.perubahan %}<p class="lembar-ubah">{% if r.perubahan.simulasi %}SIMULASI, bukan data resmi. {% endif %}{{ "Rekomendasi" if r.perubahan.jenis == "rekomendasi" else "Status" }} berubah {{ r.perubahan.diambil_pada|lokal(zona) }}. Bandingkan versi lama dan baru di Pantau Perubahan (pindai QR).</p>{% endif %}
       {% if r.letusan %}{% set w = r.letusan.local_datetime or "" %}<p class="kecil"><b>Letusan terakhir:</b> {{ w[8:10] }}/{{ w[5:7] }}/{{ w[:4] }} {{ w[11:16]|replace(":", ".") }} {{ r.letusan.time_zone }} ({{ r.letusan.tingkat_aktivitas }}). Rincian di Halaman Posko.</p>{% endif %}
       <p class="sumber">Sumber: {{ SUMBER_RESMI }}, diambil {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}. {{ DISCLAIMER }}</p>
     </section>

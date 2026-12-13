@@ -247,3 +247,15 @@ ins { background: #c9ecd3; color: #0f4d25; text-decoration: none; font-weight: 7
 .lembar-atas h1 { white-space: nowrap; }
 .layar-pengumuman { font-size: 3.6vw; font-weight: 700; line-height: 1.25; max-width: 86vw; margin: 1vw 0; }
 .slide.pengumuman-layar { border-left-color: #3cc4ce; }
+
+/* Lembar Posko: kotak "Yang berubah" (Pantau Perubahan). Coret dan garis bawah tetap terbaca di cetak hitam putih. */
+.lembar-berubah { border: 2px solid var(--tinta); border-radius: 4px; padding: 6px 10px; margin: 6px 0; break-inside: avoid; }
+.lembar-berubah h2 { font-size: 11pt; margin: 0 0 4px; }
+.lembar-berubah .pasangan { margin: 4px 0; font-size: 10.5pt; line-height: 1.35; }
+.lembar-berubah .kalimat-lama { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.lembar-berubah .kalimat-baru { text-decoration: underline; text-decoration-thickness: 1.5px; }
+.lembar-berubah.simulasi { border-style: dashed; }
+.label-simulasi-besar { font-size: 14pt; font-weight: 800; letter-spacing: .02em; margin: 0 0 4px; }
+
+/* Panel petugas: jejak kecepatan Pantau Perubahan */
+.jejak { font-variant-numeric: tabular-nums; font-size: .92rem; margin: 4px 0; }

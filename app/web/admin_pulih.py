@@ -13,7 +13,7 @@ from app.keamanan import admin_wajib, cek_csrf, csrf_token
 from app.magma.client import MagmaClient, MagmaError
 from app.models import Pengumuman
 from app.pengumuman import KATEGORI, PengumumanTidakValid, aktif, buat, label
-from app.perubahan import akhiri_simulasi, catat_versi, riwayat, terakhir
+from app.perubahan import akhiri_simulasi, catat_versi, jejak, riwayat, terakhir
 from app.web.common import ambil_desa, get_client, templates
 
 router = APIRouter(prefix="/admin/desa/{slug}")
@@ -158,6 +158,7 @@ def halaman_perubahan(
         galat = str(e)
     resmi = terakhir(db, desa.kode_gunung, "rekomendasi")
     ada_simulasi = any(b.p.simulasi for b in riwayat(db, desa.kode_gunung, 50))
+    butir = riwayat(db, desa.kode_gunung)
     return templates.TemplateResponse(
         request,
         "admin/perubahan.html",
@@ -166,7 +167,8 @@ def halaman_perubahan(
             desa,
             admin,
             resmi=resmi,
-            butir=riwayat(db, desa.kode_gunung),
+            butir=butir,
+            jejak={b.p.id: jejak(db, b.p) for b in butir if not b.p.awal},
             ada_simulasi=ada_simulasi,
             galat=galat,
         ),
