@@ -21,7 +21,7 @@ from app.models import Desa, Pelanggan, Perubahan, Warga, utcnow
 from app.notifier import antre
 from app.pasca import DISCLAIMER, SUMBER_RESMI
 from app.pengumuman import LABEL_SUMBER, aktif, label
-from app.perubahan import bandingkan, catat_versi, sebelumnya
+from app.perubahan import bandingkan, catat_versi, kalimat_berubah, kutipan, sebelumnya
 from app.waktu import SINGKATAN, lokal_pendek
 
 log = logging.getLogger("sigap.kabar")
@@ -118,6 +118,28 @@ def teks_posko(db: Session, desa: Desa, now: datetime | None = None) -> str:
     return f"PULIH POSKO {desa.nama}: " + " ".join(isi) + f" {LABEL_SUMBER}."
 
 
+MAKS_PASANGAN = 3
+
+
+def teks_kalimat_berubah(lama: str, baru: str, maks: int = MAKS_PASANGAN) -> str:
+    """Kalimat yang berubah, dikutip dari teks asli kedua versi. Tanpa tafsiran: hanya kata PVMBG sendiri."""
+    pasangan = kalimat_berubah(lama, baru)
+    if not pasangan:
+        return ""
+    isi = []
+    for k in pasangan[:maks]:
+        if k.lama and k.baru:
+            a, b = kutipan(k.lama, k.baru)
+            isi.append(f'Sebelumnya: "{a}" Sekarang: "{b}"')
+        elif k.lama:
+            isi.append(f'Kalimat yang tidak ada lagi: "{k.lama}"')
+        else:
+            isi.append(f'Kalimat baru: "{k.baru}"')
+    sisa = len(pasangan) - maks
+    lagi = f" Dan {sisa} kalimat lain berubah, lihat teks lengkap." if sisa > 0 else ""
+    return " ".join(isi) + lagi + " "
+
+
 def topik_ntfy(kode: str) -> str:
     return f"pulih-{kode.lower()}"
 
@@ -148,8 +170,9 @@ def kabari_perubahan(db: Session, s: Settings, client: MagmaClient, p: Perubahan
             pass
         terbit = f", terbit {lokal_pendek(p.terbit, zona)} {SINGKATAN.get(zona, '')}" if p.terbit else ""
         teks = (
-            f"{awal}PULIH: Rekomendasi PVMBG untuk G.{p.nama_gunung} berubah ({p.sumber}{terbit}; {SUMBER_RESMI}). "
-            f"Teks terbaru: {p.teks.strip()} Bandingkan dengan versi sebelumnya: {url}"
+            f"{awal}PULIH: Rekomendasi PVMBG untuk G.{p.nama_gunung} berubah ({SUMBER_RESMI}). "
+            f"{teks_kalimat_berubah(lama.teks, p.teks) if lama else ''}"
+            f"Teks lengkap terbaru ({p.sumber}{terbit}): {p.teks.strip()} Bandingkan dengan versi sebelumnya: {url}"
             f"{kaki(p.diambil_pada, zona)}"
         )
 
@@ -165,7 +188,7 @@ def kabari_perubahan(db: Session, s: Settings, client: MagmaClient, p: Perubahan
     bagian = pecah_sms(teks)
     for n in sorted(nomor):
         for b in bagian:
-            antre(db, "sms", n, b, prioritas=2, simulasi=p.simulasi)
+            antre(db, "sms", n, b, prioritas=2, simulasi=p.simulasi, perubahan_id=p.id)
     if s.ntfy_url and not p.simulasi:
         apa = "Status" if p.jenis == "status" else "Rekomendasi PVMBG"
         antre(

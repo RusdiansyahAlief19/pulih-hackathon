@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.db import Base, SessionLocal, engine
+from app.db import SessionLocal, engine, siapkan_skema
 from app.seed import seed
 from app.web import admin, admin_aktivasi, admin_pulih, admin_setup, publik, pusat_kendali, sms_masuk
 from app.worker import jalan_terus
@@ -18,7 +18,7 @@ ROOT = Path(__file__).parent
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Untuk MVP tabel dibuat langsung; migrasi Alembic menyusul.
-    Base.metadata.create_all(engine)
+    siapkan_skema(engine)
     s = get_settings()
     with SessionLocal() as db:
         seed(db, s)

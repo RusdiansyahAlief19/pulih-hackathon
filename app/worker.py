@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.aktivasi import catat, jalankan_aktivasi, jalankan_autopilot, proses_tugas
 from app.config import Settings, get_settings
-from app.db import Base, SessionLocal, engine
+from app.db import SessionLocal, engine, siapkan_skema
 from app.kabar import gunung_diikuti, pantau_gunung
 from app.magma.client import MagmaClient, MagmaError
 from app.models import Desa, Petugas, StatusTerakhir, utcnow
@@ -129,7 +129,7 @@ if __name__ == "__main__":
     from app.seed import seed
 
     logging.basicConfig(level=logging.INFO)
-    Base.metadata.create_all(engine)
+    siapkan_skema(engine)
     with SessionLocal() as db:
         seed(db, get_settings())
     jalan_terus()

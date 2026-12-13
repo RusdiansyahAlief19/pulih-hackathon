@@ -95,8 +95,17 @@ def antre(
     prioritas: int = 5,
     simulasi: bool = False,
     aktivasi_id: int | None = None,
+    perubahan_id: int | None = None,
 ) -> Pesan:
-    p = Pesan(kanal=kanal, tujuan=tujuan, isi=isi, prioritas=prioritas, simulasi=simulasi, aktivasi_id=aktivasi_id)
+    p = Pesan(
+        kanal=kanal,
+        tujuan=tujuan,
+        isi=isi,
+        prioritas=prioritas,
+        simulasi=simulasi,
+        aktivasi_id=aktivasi_id,
+        perubahan_id=perubahan_id,
+    )
     db.add(p)
     return p
 
