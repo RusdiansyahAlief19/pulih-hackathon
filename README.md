@@ -148,6 +148,28 @@ Tanpa `SMSGATE_URL`, aplikasi berjalan dalam **mode kering**: SMS dicatat di tab
    Langkah lengkap uji di HP: [docs/UJI_LAPANGAN.md](docs/UJI_LAPANGAN.md).
 4. Naikkan batas SMS Android: `adb shell settings put global sms_outgoing_check_max_count 1000`, lalu atur `SMS_PER_MENIT`.
 
+## Kalau pengungsi tidak punya pulsa
+
+SMS hanya salah satu jalur. Pulsa dibutuhkan pengungsi hanya saat **mengirim** SMS (`INFO`, `POSKO`, `DAFTAR`).
+
+| Jalur | Butuh pulsa | Butuh internet | Butuh HP |
+| --- | --- | --- | --- |
+| Lembar Posko A4 ditempel di posko | Tidak | Tidak | Tidak |
+| Layar Posko (TV) | Tidak | Di server posko | Tidak |
+| Halaman Posko lewat QR | Tidak | Sekali saat pertama dibuka (perlu HTTPS) | Ya |
+| Kabar SMS setelah pernah `DAFTAR` | Tidak, menerima SMS umumnya gratis selama kartu aktif | Tidak | Ya |
+| Balasan `INFO` / `POSKO` | Ya, atau pinjam HP petugas | Tidak | Ya |
+
+Biaya SMS terbesar ada di HP gateway posko: satu balasan `INFO` bisa 5 SMS atau lebih, jadi posko perlu paket SMS.
+
+**Bantuan operator dan pemerintah (bukan bagian dari PULIH):** pada banjir Sumatra akhir 2025,
+[Komdigi dan operator menyediakan bantuan telekomunikasi gratis](https://inet.detik.com/telecommunication/d-8271853/komdigi-bantuan-telekomunikasi-korban-banjir-sumatera-gratis),
+antara lain [paket gratis Telkomsel untuk korban](https://www.cnnindonesia.com/teknologi/20251203150455-213-1302374/cara-dapat-internet-gratis-dari-telkomsel-buat-korban-banjir-sumatra).
+Program seperti ini bersifat sementara dan tergantung operator, jadi PULIH tidak mengandalkannya.
+
+**Rencana pengembangan (belum ada):** nomor SMS bebas biaya bagi pengirim (perlu kerja sama operator), dan
+penitipan pendaftaran nomor lewat petugas posko supaya warga tanpa pulsa bisa berlangganan.
+
 ## Mode data MAGMA
 
 - `MAGMA_MODE=contoh`: memakai contoh respons dari dokumentasi Postman resmi (`app/magma/fixtures/`).
