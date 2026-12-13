@@ -142,9 +142,10 @@ Tanpa `SMSGATE_URL`, aplikasi berjalan dalam **mode kering**: SMS dicatat di tab
 
 1. Pasang SMSGate di HP Android, aktifkan *Local server*, catat alamat, username, dan password.
 2. Isi `SMSGATE_URL`, `SMSGATE_USER`, `SMSGATE_PASSWORD` di `.env`.
-3. Daftarkan webhook `sms:received` di SMSGate ke `https://<domain>/sms/masuk`. Webhook harus membawa header
-   `X-Sigap-Token`. Kalau versi SMSGate yang dipasang tidak bisa menambah header, tambahkan dukungan tanda tangan
-   webhook SMSGate di `app/web/sms_masuk.py`.
+3. Daftarkan webhook `sms:received` di SMSGate ke `https://<domain>/sms/masuk`. Webhook diterima kalau membawa
+   header `X-Sigap-Token`, atau tanda tangan bawaan SMSGate (`X-Signature` dan `X-Timestamp`, HMAC-SHA256). Untuk
+   cara kedua, isi **Settings > Webhooks > Signing Key** di SMSGate sama dengan `SMS_WEBHOOK_TOKEN`.
+   Langkah lengkap uji di HP: [docs/UJI_LAPANGAN.md](docs/UJI_LAPANGAN.md).
 4. Naikkan batas SMS Android: `adb shell settings put global sms_outgoing_check_max_count 1000`, lalu atur `SMS_PER_MENIT`.
 
 ## Mode data MAGMA

@@ -1,19 +1,17 @@
-# Ganti @username-... dengan username GitHub masing-masing.
-# Pemilik folder otomatis diminta review saat ada PR yang menyentuh foldernya.
+# Pemilik kode: GitHub otomatis meminta review pemilik saat ada PR yang menyentuh foldernya.
+# Baris yang lebih bawah menang. Satu persetujuan dari salah satu nama di baris itu sudah cukup.
 
-*                   @username-zulfan
+*                     @AhmadSyafiNurroyyan @RusdiansyahAlief19 @Zaidanalvi
 
-/app/web/           @username-zulfan
-/templates/         @username-zulfan
-/static/            @username-zulfan
-README.md           @username-zulfan
+# Tampilan: halaman warga, panel petugas, gaya, aset
+/app/templates/       @AhmadSyafiNurroyyan @Zaidanalvi
+/app/static/          @AhmadSyafiNurroyyan @Zaidanalvi
 
-/app/sms/           @username-anca
-/app/lokasi/        @username-anca
-/deploy/            @username-anca
-docker-compose.yml  @username-anca
-
-/app/magma/         @username-royan
-/app/perubahan/     @username-royan
-/worker/            @username-royan
-/app/db.py          @username-royan
+# Data MAGMA, Pantau Perubahan, SMS, worker
+/app/magma/           @RusdiansyahAlief19
+/app/perubahan.py     @RusdiansyahAlief19
+/app/kabar.py         @RusdiansyahAlief19
+/app/sms.py           @RusdiansyahAlief19
+/app/notifier.py      @RusdiansyahAlief19
+/app/worker.py        @RusdiansyahAlief19
+/scripts/             @RusdiansyahAlief19
