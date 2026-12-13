@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% block judul %}{{ rd.dusun.nama }} · {{ desa.nama }}{% endblock %}
+{% block judul %}{{ rd.dusun.nama }} · {{ desa.nama|replace(' (fiktif)', '') }}{% endblock %}
 {% block isi %}
-<p><a href="/d/{{ desa.slug }}">← Semua dusun</a></p>
+<header class="page-heading">
+<a class="back-link back-button" href="/d/{{ desa.slug }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Semua dusun</a>
 <h1>{{ rd.dusun.nama }}</h1>
-<p class="kecil">{{ desa.nama }} · {{ rd.label_krb }}{% if rd.dusun.krb_sumber %} (zona: {{ rd.dusun.krb_sumber }}){% endif %}</p>
+<p class="kecil">{{ desa.nama|replace(' (fiktif)', '') }} - {{ rd.label_krb }}</p>
+</header>
 
 <section class="kartu kondisi-{{ rd.kondisi }}">
   <p class="kecil">Kondisi bangunan dan jalan (laporan lapangan)</p>

@@ -4,45 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf" content="{{ csrf }}">
-  <title>Pusat Kendali · {{ desa.nama }}</title>
+  <title>Pusat kendali · {{ desa.nama }}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 27 L12 10 L20 10 L29 27 Z' fill='%23F0833A'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="/static/pusat-kendali.css">
+  <link rel="stylesheet" href="/static/pusat-kendali.css?v=dashboard-7">
 </head>
-<body class="pk">
+<body class="pk admin-shell">
+
+<aside class="pk-sidebar" aria-label="Navigasi petugas">
+  <div class="pk-rail-head"><b>Menu</b><button type="button" aria-label="Tutup menu" data-staff-menu-close><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+  <nav>
+    <a class="aktif" href="/admin/desa/{{ desa.slug }}/dashboard" aria-current="page"><i class="bi bi-map" aria-hidden="true"></i>Pusat kendali</a>
+    <a href="/admin/desa/{{ desa.slug }}/pengumuman"><i class="bi bi-megaphone" aria-hidden="true"></i>Pengumuman</a>
+    <a href="/admin/desa/{{ desa.slug }}/perubahan"><i class="bi bi-clock-history" aria-hidden="true"></i>Pantau perubahan</a>
+    <a href="/admin/desa/{{ desa.slug }}"><i class="bi bi-houses" aria-hidden="true"></i>Kondisi dusun</a>
+    <a href="/admin/desa/{{ desa.slug }}/data"><i class="bi bi-database" aria-hidden="true"></i>Data desa</a>
+  </nav>
+  <div class="pk-sidebar-footer">
+    <a href="/d/{{ desa.slug }}/layar" target="_blank" rel="noopener"><i class="bi bi-tv" aria-hidden="true"></i>Mode layar posko</a>
+    <a href="{{ url_pantau }}" target="_blank" rel="noopener"><i class="bi bi-eye" aria-hidden="true"></i>Tautan pantau BPBD</a>
+    <a href="/d/{{ desa.slug }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Lihat halaman warga</a>
+    <a href="/d/{{ desa.slug }}/cetak" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i>Lembar posko</a>
+    <label class="pk-cek"><input type="checkbox" id="bunyi"> Bunyi saat ada minta jemput</label>
+    <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Keluar</button></form>
+  </div>
+</aside>
 
 <header class="pk-atas">
+  <button type="button" class="pk-menu-toggle" aria-label="Buka atau tutup menu" aria-expanded="true" data-staff-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
   <a class="pk-merek" href="/admin/desa/{{ desa.slug }}/dashboard">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 L12 10 L20 10 L29 27 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 6 q3 -3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>PULIH</span>
+    <img src="/static/pulih-logo.png" alt="PULIH"><span>Panel petugas · {{ desa.nama }}</span>
   </a>
-  <span class="pk-desa">{{ desa.nama }}</span>
-  <div class="pk-pandang" role="group" aria-label="Sudut pandang peta">
-    <button type="button" data-pandang="indonesia">Indonesia</button>
-    <button type="button" data-pandang="desa">Desa</button>
-  </div>
   <div class="pk-pita" id="pita"></div>
   <div class="pk-jam"><span id="jam">--.--</span> {{ SINGKATAN.get(desa.zona_waktu, "") }}</div>
-  <details class="pk-menu">
-    <summary aria-label="Menu">Menu</summary>
-    <nav>
-      <a href="/admin/desa/{{ desa.slug }}/pengumuman">Pengumuman posko</a>
-      <a href="/admin/desa/{{ desa.slug }}/perubahan">Pantau Perubahan</a>
-      <a href="/admin/desa/{{ desa.slug }}">Kondisi dusun</a>
-      <a href="/admin/desa/{{ desa.slug }}/data">Data desa</a>
-      <a href="/d/{{ desa.slug }}" target="_blank">Halaman Posko</a>
-      <a href="/d/{{ desa.slug }}/layar" target="_blank">Layar posko</a>
-      <a href="/d/{{ desa.slug }}/cetak" target="_blank">Cetak Lembar Posko</a>
-      <a href="{{ url_pantau }}" target="_blank">Tautan pantau BPBD</a>
-      <label class="pk-cek"><input type="checkbox" id="bunyi"> Bunyi saat ada minta jemput</label>
-      <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="pk-tautan">Keluar ({{ admin }})</button></form>
-    </nav>
-  </details>
 </header>
 
 {% if pesan %}<div class="pk-pesan" role="status">{{ pesan }}</div>{% endif %}
 
-<div id="peta" aria-label="Peta gunung api dan desa"></div>
+<main class="pk-dashboard container-fluid">
+<header class="pk-page-head">
+  <div><h1>Pusat kendali</h1><p>Ringkasan kondisi gunung dan kesiapsiagaan {{ desa.nama }}</p></div>
+  <a class="btn" href="/admin/desa/{{ desa.slug }}/pengumuman"><i class="bi bi-megaphone" aria-hidden="true"></i>Buat pengumuman</a>
+</header>
 
 <!-- Panel kiri: status resmi, gunung api nasional, situasi desa -->
 <aside class="pk-kiri">
@@ -69,7 +73,27 @@
   </section>
 </aside>
 
-<!-- Laci kanan -->
+<section class="pk-workspace" aria-label="Peta dan pemantauan desa">
+<div class="pk-map-wrap">
+  <div class="pk-map-head"><h2>Peta pemantauan</h2><div class="pk-pandang" role="group" aria-label="Sudut pandang peta">
+    <button type="button" data-pandang="indonesia" class="aktif">Indonesia</button><button type="button" data-pandang="desa">Desa</button>
+  </div></div>
+  <div id="peta" aria-label="Peta gunung api dan desa"></div>
+  <section class="pk-lapisan" aria-label="Lapisan peta">
+    <div class="pk-segmen kecil" role="group" aria-label="Peta dasar">
+      <button data-dasar="satelit" class="aktif">Satelit</button>
+      <button data-dasar="jalan">Jalan</button>
+      <button data-dasar="gelap">Gelap</button>
+    </div>
+    <label class="pk-cek"><input type="checkbox" data-lapis="gunung" checked> Gunung api</label>
+    <label class="pk-cek"><input type="checkbox" data-lapis="letusan" checked> Letusan terbaru</label>
+    <label class="pk-cek"><input type="checkbox" data-lapis="gempa" checked> Kajian gempa terbaru</label>
+    <label class="pk-cek"><input type="checkbox" data-lapis="desa" checked> Dusun desa</label>
+    {% if krb_wms_aktif() %}<label class="pk-cek"><input type="checkbox" data-lapis="krb" checked> Zona KRB resmi (WMS MAGMA)</label>{% endif %}
+  </section>
+</div>
+
+<!-- Panel kanan -->
 <aside class="pk-laci" id="laci">
   <div class="pk-tab" role="tablist">
     <button role="tab" data-tab="linimasa" aria-selected="true">Linimasa</button>
@@ -147,26 +171,14 @@
     </div>
   </section>
 </aside>
-
-<!-- Lapisan dan peta dasar -->
-<section class="pk-lapisan" aria-label="Lapisan peta">
-  <div class="pk-segmen kecil" role="group" aria-label="Peta dasar">
-    <button data-dasar="satelit" class="aktif">Satelit</button>
-    <button data-dasar="jalan">Jalan</button>
-    <button data-dasar="gelap">Gelap</button>
-  </div>
-  <label class="pk-cek"><input type="checkbox" data-lapis="gunung" checked> Gunung api</label>
-  <label class="pk-cek"><input type="checkbox" data-lapis="letusan" checked> Letusan terbaru</label>
-  <label class="pk-cek"><input type="checkbox" data-lapis="gempa" checked> Kajian gempa terbaru</label>
-  <label class="pk-cek"><input type="checkbox" data-lapis="desa" checked> Dusun desa</label>
-  <label class="pk-cek"><input type="checkbox" data-lapis="cincin" checked> Cincin jarak dari kawah</label>
-  {% if krb_wms_aktif() %}<label class="pk-cek"><input type="checkbox" data-lapis="krb" checked> Zona KRB resmi (WMS MAGMA)</label>{% endif %}
 </section>
 
 <aside class="pk-detail" id="detail" hidden></aside>
+</main>
 
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script src="/static/staff-shell.js?v=staff-3" defer></script>
 <script>
   window.PK = {
     slug: {{ desa.slug|tojson }},
@@ -178,6 +190,6 @@
     krbWms: {{ krb_wms_aktif()|tojson }},
   };
 </script>
-<script src="/static/pusat-kendali.js"></script>
+<script src="/static/pusat-kendali.js?v=dashboard-7"></script>
 </body>
 </html>

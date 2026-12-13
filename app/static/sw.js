@@ -1,6 +1,6 @@
 /* PULIH service worker. Halaman publik: jaringan dulu, cadangan dari simpanan (offline).
  * Berkas statis: simpanan dulu. Halaman admin dan API tidak pernah disimpan. */
-const VERSI = 'pulih-v1';
+const VERSI = 'pulih-v8';
 const STATIS = ['/static/sigap.css', '/static/pulih.js', '/static/ikon.svg', '/static/kartu-rumah.js',
   '/static/vendor/leaflet/leaflet.js', '/static/vendor/leaflet/leaflet.css',
   '/static/vendor/archivo/archivo-latin-wdth-normal.woff2'];

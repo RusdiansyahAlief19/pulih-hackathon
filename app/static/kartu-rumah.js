@@ -70,8 +70,7 @@
           <p class="teks-rekom">${esc(h.rekomendasi.teks)}</p></details>` : ''}
       </section>` : ''}
       <section class="kartu"><h2>Kepulangan${h.dusun ? ', ' + esc(h.dusun) : ''}</h2>${pulang}</section>
-      <p class="sumber">Zona, status, dan rekomendasi: ${esc(h.sumber)}. Kartu diterima ${esc(h.diterima)}. ${esc(h.disclaimer)}
-        Keputusan kembali ke rumah hanya dari pengumuman resmi posko atau pemerintah daerah.</p>`;
+      <p class="sumber">Zona, status, dan rekomendasi: ${esc(h.sumber)}. ${esc(h.disclaimer).replace(/\.$/, '')}</p>`;
     el.hidden = false;
   }
 
@@ -89,7 +88,6 @@
       simpanan = {lat, lon: lng, dusun_id, hasil: h};
       simpan(simpanan);
       tampilkan(h, false);
-      $('#kartu-rumah').scrollIntoView({behavior: 'smooth', block: 'start'});
     } catch (e) {
       if (simpanan.hasil) tampilkan(simpanan.hasil, true);
       else { const el = $('#kartu-rumah'); el.hidden = false; el.innerHTML = '<p class="peringatan">Tidak ada koneksi. Kartu belum pernah dibuat di HP ini. Coba lagi saat ada sinyal, atau kirim SMS INFO ke nomor posko.</p>'; }

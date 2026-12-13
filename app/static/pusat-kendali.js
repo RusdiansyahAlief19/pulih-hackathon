@@ -36,15 +36,15 @@
   };
   let dasarAktif = 'satelit';
   dasar.satelit.addTo(peta);
-  peta.fitBounds(INDONESIA, {paddingTopLeft: [360, 10], paddingBottomRight: [420, 10]});
+  peta.fitBounds(INDONESIA, {padding: [24, 24]});
 
-  const g = {gunung: L.layerGroup().addTo(peta), gempa: L.layerGroup().addTo(peta), desa: L.layerGroup(), cincin: L.layerGroup(),
-             pinDesa: L.layerGroup().addTo(peta), denyut: L.layerGroup()};
-  const tampil = {gunung: true, letusan: true, gempa: true, desa: true, cincin: true, krb: true};
+  const g = {gunung: L.layerGroup().addTo(peta), gempa: L.layerGroup().addTo(peta), desa: L.layerGroup(),
+             pinDesa: L.layerGroup().addTo(peta)};
+  const tampil = {gunung: true, letusan: true, gempa: true, desa: true, krb: true};
   // Lapisan KRB resmi lewat proksi server (aktif hanya di mode live dengan KRB_WMS_LAYER terisi).
   if (PK.krbWms) g.krb = L.tileLayer.wms('/peta/krb', {layers: 'krb', format: 'image/png', transparent: true, version: '1.1.1', opacity: .55,
     attribution: 'KRB: MAGMA Indonesia, PVMBG'});
-  const padding = () => innerWidth > 1100 ? {paddingTopLeft: [370, 30], paddingBottomRight: [430, 30]} : {padding: [20, 20]};
+  const padding = () => ({padding: [24, 24]});
 
   $$('[data-dasar]').forEach(b => b.addEventListener('click', () => {
     $$('[data-dasar]').forEach(x => x.classList.toggle('aktif', x === b));
@@ -66,8 +66,6 @@
     set(g.gunung, tampil.gunung);
     set(g.gempa, tampil.gempa);
     set(g.desa, tampil.desa && dekat);
-    set(g.denyut, tampil.desa && dekat);
-    set(g.cincin, tampil.cincin && dekat);
     if (g.krb) set(g.krb, tampil.krb);
     set(g.pinDesa, tampil.desa && !dekat);
     $$('.pk-gunung .letus').forEach(e => e.hidden = !tampil.letusan);
@@ -81,8 +79,7 @@
     const kelas = `pk-gunung lv${gn.level}${gn.desa_ini ? ' desa-ini' : ''}${filterLevel.has(gn.level) ? '' : ' redup'}`;
     const html = `<svg viewBox="0 0 30 26" width="${s}" height="${s * 26 / 30}">
         <path class="dasar" d="M1.5 24.5 L11 4 L19 4 L28.5 24.5 Z" fill="${W.l[gn.level]}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M11 4 L13 8 L15 5.5 L17 8 L19 4" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></svg>
-      ${gn.level >= 3 && !REDUKSI ? '<span class="asap"></span><span class="asap b"></span>' : ''}
+      <path d="M11 4 L13 8 L15 5.5 L17 8 L19 4" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/></svg>
       ${baruMeletus ? `<span class="letus" ${tampil.letusan ? '' : 'hidden'} title="Letusan terbaru"></span>` : ''}`;
     return L.divIcon({className: kelas, html, iconSize: [s, s * 26 / 30], iconAnchor: [s / 2, s * 26 / 30]});
   }
@@ -115,7 +112,7 @@
         ${gn.letusan ? `<div style="margin-top:8px">Letusan terbaru ${esc(gn.letusan.waktu)}${gn.letusan.url ? `<br><a href="${esc(gn.letusan.url)}" target="_blank" rel="noopener">Buka laporan letusan di MAGMA</a>` : ''}</div>` : ''}
         <div style="margin-top:8px;color:#6f7b88;font-size:.76rem">Sumber: MAGMA Indonesia, PVMBG</div>`;
       m.bindPopup(pop, {maxWidth: 280});
-      const permanen = gn.desa_ini || gn.level >= 3;
+      const permanen = gn.desa_ini;
       m.bindTooltip(esc(gn.nama), {permanent: permanen, direction: 'right', offset: [8, -6], className: permanen ? 'pk-label pk-label-gn' : 'pk-label'});
       m.addTo(g.gunung);
     });
@@ -123,8 +120,8 @@
     g.gempa.clearLayers();
     if (n.gempa) {
       const e = n.gempa;
-      L.marker([e.lat, e.lon], {icon: L.divIcon({className: 'pk-gempa', iconSize: [30, 30], iconAnchor: [15, 15], html: '<i></i><i></i><i></i><b></b>'})})
-        .bindTooltip(`M${esc(e.magnitudo)}`, {permanent: true, direction: 'right', offset: [12, 0], className: 'pk-label'})
+      L.marker([e.lat, e.lon], {icon: L.divIcon({className: 'pk-gempa', iconSize: [30, 30], iconAnchor: [15, 15], html: '<i class="bi bi-geo-alt-fill" aria-hidden="true"></i>'})})
+        .bindTooltip(`Gempa M${esc(e.magnitudo)}`, {permanent: true, direction: 'right', offset: [12, 0], className: 'pk-label'})
         .bindPopup(`<h4>Kajian gempa bumi terbaru</h4><div style="font-weight:700">M${esc(e.magnitudo)}, kedalaman ${esc(e.kedalaman)} km</div>
           <div>${esc(e.lokasi)}</div><div>${esc(e.waktu)}</div>
           <div>${e.tsunami ? 'Dinyatakan berpotensi tsunami' : 'Tidak berpotensi tsunami'} menurut kajian PVMBG</div>
@@ -183,7 +180,6 @@
 
   /* ===================== dusun di peta ===================== */
   const penanda = {};
-  let cincinDibuat = false;
   function warnaAbsen(a) {
     if (!a.total) return W.abu;
     if (a.jemput) return W.l[4];
@@ -195,15 +191,6 @@
     : du.absen.total ? `${du.nama}: ${du.absen.aman}/${du.absen.total} aman` : `${du.nama}: ${du.warga} warga`;
 
   function renderPetaDesa(d) {
-    const gn = d.gunung || {};
-    if (!cincinDibuat && gn.lat != null) {
-      [5, 10, 15].forEach(km => {
-        L.circle([gn.lat, gn.lon], {radius: km * 1000, color: '#e8ecef', weight: 1.2, opacity: .7, dashArray: '5 7', fill: false, interactive: false}).addTo(g.cincin);
-        L.marker([gn.lat + km / 110.6, gn.lon], {interactive: false, icon: L.divIcon({className: 'pk-cincin-label', iconSize: [120, 16], iconAnchor: [60, 8], html: `${km} km dari kawah`})}).addTo(g.cincin);
-      });
-      cincinDibuat = true;
-    }
-    g.denyut.clearLayers();
     d.dusun.forEach(du => {
       if (du.lat == null) return;
       const r = 9 + Math.min(14, Math.sqrt(du.warga || 1) * 1.8);
@@ -217,8 +204,6 @@
       const pilih = dusunTerpilih === du.id;
       m.setStyle({fillColor: warnaDusun(du), radius: r, color: pilih ? W.air : '#fff', weight: pilih ? 4 : 2.5});
       m.setTooltipContent(esc(labelDusun(du)));
-      if (modeDusun === 'absen' && du.absen.jemput && !REDUKSI)
-        L.marker([du.lat, du.lon], {interactive: false, icon: L.divIcon({className: '', iconSize: [24, 24], iconAnchor: [12, 12], html: '<div class="pk-denyut"></div>'})}).addTo(g.denyut);
     });
     aturLapisan();
   }
@@ -389,9 +374,9 @@
   const grafik = {};
   function siapkanGrafik() {
     if (grafik.donat) return;
-    Chart.defaults.color = '#98a3af';
-    Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
-    Chart.defaults.font.family = 'Archivo, system-ui, sans-serif';
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.borderColor = '#e3e9e9';
+    Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
     const leg = {labels: {boxWidth: 10, usePointStyle: true}};
     grafik.donat = new Chart($('#grafik-donat'), {type: 'doughnut',
       data: {labels: ['Sudah mengungsi', 'Minta jemput', 'Belum membalas'], datasets: [{data: [0, 0, 1], backgroundColor: [W.l[1], W.l[4], '#34414f'], borderWidth: 0}]},

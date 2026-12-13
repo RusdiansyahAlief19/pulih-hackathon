@@ -32,10 +32,17 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         seed(db, s)
     berhenti = threading.Event()
+    worker = None
     if s.worker_embedded:
-        threading.Thread(target=jalan_terus, args=(berhenti,), daemon=True).start()
-    yield
-    berhenti.set()
+        worker = threading.Thread(target=jalan_terus, args=(berhenti,), daemon=True)
+        worker.start()
+    try:
+        yield
+    finally:
+        berhenti.set()
+        if worker is not None:
+            worker.join(timeout=5)
+        engine.dispose()
 
 
 def create_app() -> FastAPI:

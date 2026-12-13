@@ -1,12 +1,17 @@
 {% extends "base.html" %}
-{% block judul %}Masuk admin · PULIH{% endblock %}
+{% block judul %}Masuk · PULIH{% endblock %}
+{% block kelas_body %}admin-login{% endblock %}
 {% block isi %}
-<h1>Masuk admin desa</h1>
-{% if galat %}<p class="galat">{{ galat }}</p>{% endif %}
-<form method="post" action="/admin/login" class="form">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Email <input type="email" name="email" required maxlength="200" autocomplete="username"></label>
-  <label>Kata sandi <input type="password" name="password" required maxlength="200" autocomplete="current-password"></label>
-  <button type="submit">Masuk</button>
-</form>
+<section class="login-card">
+  <a class="login-logo" href="/" aria-label="PULIH — beranda"><img src="/static/pulih-logo.png" alt="PULIH"></a>
+  <h1>Informasi posko,<br>dalam satu tempat.</h1>
+  <p class="login-intro">Status dan rekomendasi resmi gunung api dari MAGMA Indonesia, PVMBG. Informasi posko untuk petugas dan warga terdampak.</p>
+  {% if galat %}<p class="galat" role="alert">{{ galat }}</p>{% endif %}
+  <form method="post" action="/admin/login" class="form login-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Email petugas <input type="email" name="email" required maxlength="200" autocomplete="username"></label>
+    <label>Kata sandi <input type="password" name="password" required maxlength="200" autocomplete="current-password"></label>
+    <button type="submit">Masuk</button>
+  </form>
+</section>
 {% endblock %}
