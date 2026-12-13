@@ -179,6 +179,7 @@ class Pesan(Base):
     status: Mapped[str] = mapped_column(String(20), default="antre")  # antre / terkirim / kering / gagal
     simulasi: Mapped[bool] = mapped_column(Boolean, default=False)
     aktivasi_id: Mapped[int | None] = mapped_column(ForeignKey("aktivasi.id"))
+    perubahan_id: Mapped[int | None] = mapped_column(Integer, index=True)  # kabar Pantau Perubahan (jejak kecepatan)
     dibuat_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     dikirim_pada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

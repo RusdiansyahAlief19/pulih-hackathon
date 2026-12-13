@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Perubahan, utcnow
+from app.waktu import as_utc
 
 _TOKEN = re.compile(r"\w+|[^\w\s]|\s+", re.UNICODE)
 
@@ -45,6 +46,67 @@ def bandingkan(lama: str, baru: str) -> tuple[Markup, Markup, int]:
         else:
             kanan.append(escape(tb))
     return Markup("").join(kiri), Markup("").join(kanan), berubah
+
+
+_BATAS_KALIMAT = re.compile(r"(?<=[.!?])\s+|\s*\n+\s*")
+
+
+def pecah_kalimat(teks: str) -> list[str]:
+    """Potong teks per kalimat apa adanya. Penomoran ("1.") dan inisial ("G.") digabung dengan lanjutannya."""
+    hasil: list[str] = []
+    for bagian in _BATAS_KALIMAT.split((teks or "").strip()):
+        bagian = bagian.strip()
+        if not bagian:
+            continue
+        if hasil and (re.fullmatch(r"\w{1,3}\.", hasil[-1]) or re.search(r"\s[A-Z]\.$", hasil[-1])):
+            hasil[-1] = f"{hasil[-1]} {bagian}"
+        else:
+            hasil.append(bagian)
+    return hasil
+
+
+@dataclass
+class PasanganKalimat:
+    """Satu kalimat yang berubah, dikutip utuh dari versi lama dan baru. None = kalimat itu tidak ada di versi tsb."""
+
+    lama: str | None
+    baru: str | None
+
+
+def kalimat_berubah(lama: str, baru: str) -> list[PasanganKalimat]:
+    """Pasangan kalimat yang berbeda antara dua versi, urut sesuai teks. Kalimat yang sama tidak ikut."""
+    a, b = pecah_kalimat(lama), pecah_kalimat(baru)
+    sm = difflib.SequenceMatcher(None, [_norm(x) for x in a], [_norm(x) for x in b], autojunk=False)
+    hasil: list[PasanganKalimat] = []
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        kiri, kanan = a[i1:i2], b[j1:j2]
+        for k in range(max(len(kiri), len(kanan))):
+            hasil.append(PasanganKalimat(kiri[k] if k < len(kiri) else None, kanan[k] if k < len(kanan) else None))
+    return hasil
+
+
+def kutipan(lama: str, baru: str, konteks: int = 4, maks_kata: int = 14) -> tuple[str, str]:
+    """Potongan kata asli di sekitar bagian yang berbeda, untuk SMS. Kata yang dilewati ditandai "..."
+
+    Tidak ada kata yang diganti atau ditambah. Kalau bagian yang berbeda terlalu panjang, kalimat dikutip utuh.
+    """
+    ka, kb = lama.split(), baru.split()
+    awal = 0
+    while awal < min(len(ka), len(kb)) and ka[awal] == kb[awal]:
+        awal += 1
+    akhir = 0
+    while akhir < min(len(ka), len(kb)) - awal and ka[-1 - akhir] == kb[-1 - akhir]:
+        akhir += 1
+
+    def potong(kata: list[str]) -> str:
+        dari, sampai = max(0, awal - konteks), min(len(kata), len(kata) - akhir + konteks)
+        if sampai - dari > maks_kata:
+            return " ".join(kata)
+        return ("..." if dari > 0 else "") + " ".join(kata[dari:sampai]) + ("..." if sampai < len(kata) else "")
+
+    return potong(ka), potong(kb)
 
 
 def terakhir(db: Session, kode: str, jenis: str, termasuk_simulasi: bool = False) -> Perubahan | None:
@@ -154,3 +216,45 @@ def akhiri_simulasi(db: Session, kode: str) -> int:
         p.ditutup = True
         n += 1
     return n
+
+
+@dataclass
+class Jejak:
+    """Waktu yang benar-benar tercatat untuk satu perubahan: terbit di MAGMA, tercatat PULIH, dan status SMS."""
+
+    terbit: datetime | None
+    tercatat: datetime
+    nomor: int
+    bagian: int
+    per_status: dict[str, int]
+    terkirim_terakhir: datetime | None
+
+    @property
+    def menit_tercatat(self) -> int | None:
+        if self.terbit is None:
+            return None
+        return max(0, round((as_utc(self.tercatat) - as_utc(self.terbit)).total_seconds() / 60))
+
+    @property
+    def menit_terkirim(self) -> int | None:
+        if self.terkirim_terakhir is None:
+            return None
+        return max(0, round((as_utc(self.terkirim_terakhir) - as_utc(self.tercatat)).total_seconds() / 60))
+
+
+def jejak(db: Session, p: Perubahan) -> Jejak:
+    from app.models import Pesan
+
+    pesan = db.scalars(select(Pesan).where(Pesan.perubahan_id == p.id, Pesan.kanal == "sms")).all()
+    per_status: dict[str, int] = {}
+    for m in pesan:
+        per_status[m.status] = per_status.get(m.status, 0) + 1
+    waktu = [m.dikirim_pada for m in pesan if m.status == "terkirim" and m.dikirim_pada]
+    return Jejak(
+        terbit=p.terbit,
+        tercatat=p.diambil_pada,
+        nomor=len({m.tujuan for m in pesan}),
+        bagian=len(pesan),
+        per_status=per_status,
+        terkirim_terakhir=max((as_utc(w) for w in waktu), default=None),
+    )
