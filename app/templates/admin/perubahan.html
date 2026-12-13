@@ -2,12 +2,16 @@
 {% block judul %}Pantau Perubahan · {{ desa.nama }}{% endblock %}
 {% block kelas_body %}admin{% endblock %}
 {% block isi %}
-{% set aktif = "perubahan" %}
-{% include "admin/_nav.html" %}
 {% set zona = desa.zona_waktu %}
-<h1>Pantau Perubahan</h1>
-<p class="kecil">Server mengecek MAGMA tiap menit dan mencatat setiap versi baru status dan rekomendasi. Saat ada perubahan,
-  pelanggan SMS (<b>DAFTAR</b>) dikabari otomatis. Halaman publik: <a href="/g/{{ desa.kode_gunung }}/perubahan?d={{ desa.slug }}" target="_blank">Pantau Perubahan G. {{ resmi.nama_gunung if resmi else desa.kode_gunung }}</a>.</p>
+<header class="page-heading admin-change-heading">
+  <div>
+    <h1>Pantau perubahan</h1>
+    <p class="kecil">Server mengecek MAGMA tiap menit dan mencatat setiap versi baru status dan rekomendasi. Saat ada perubahan, pelanggan SMS (<b>DAFTAR</b>) dikabari otomatis.</p>
+  </div>
+  <a class="admin-public-link" href="/g/{{ desa.kode_gunung }}/perubahan?d={{ desa.slug }}" target="_blank" rel="noopener">
+    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Pantau perubahan G. {{ resmi.nama_gunung if resmi else desa.kode_gunung }}
+  </a>
+</header>
 {% if galat %}<p class="galat">MAGMA: {{ galat }}</p>{% endif %}
 
 <div class="grid-dua">

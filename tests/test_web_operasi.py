@@ -30,6 +30,23 @@ def test_simulasi_lewat_dashboard_lalu_pantau_tanpa_nomor_hp(client):
     assert "MAGMA Indonesia, PVMBG" in pantau
 
 
+def test_tautan_halaman_warga_dan_pantau_membuka_tab_baru(client):
+    _login(client)
+    desa = client.get("/admin/desa/desa-contoh").text
+    perubahan = client.get("/admin/desa/desa-contoh/perubahan").text
+    assert 'href="/d/desa-contoh" target="_blank" rel="noopener"' in desa
+    assert 'class="admin-public-link" href="/g/SMR/perubahan?d=desa-contoh" target="_blank" rel="noopener"' in perubahan
+
+
+def test_navigasi_dashboard_hanya_di_sidebar_dan_kontrol_peta_tetap_terlihat(client):
+    _login(client)
+    html = client.get("/admin/desa/desa-contoh/dashboard").text
+    assert '<details class="pk-menu">' not in html
+    assert "Mode layar posko" in html and "Tautan pantau BPBD" in html
+    assert 'id="bunyi"' in html
+    assert re.search(r'<div class="pk-map-wrap">.*?<section class="pk-lapisan"', html, re.S)
+
+
 def test_mode_toa_menerima_perintah_admin(client):
     _login(client)
     html = client.get("/admin/desa/desa-contoh/dashboard").text

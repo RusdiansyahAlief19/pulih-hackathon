@@ -2,11 +2,12 @@
 {% block judul %}Pantau Perubahan G. {{ g.nama }} · PULIH{% endblock %}
 {% block isi %}
 {% set zona = desa.zona_waktu if desa else g.zona_waktu %}
-{% if desa %}<p><a href="/d/{{ desa.slug }}">Kembali ke Halaman Posko</a></p>{% endif %}
-<h1>Pantau Perubahan G. {{ g.nama }}</h1>
-<p>Setiap kali status atau teks rekomendasi PVMBG berubah, versi lama dan versi baru ditampilkan berdampingan.
-  Bagian yang berubah disorot. Teksnya salinan apa adanya dari MAGMA, tanpa ringkasan atau tafsiran.</p>
-<p class="legenda"><del>dihapus dari versi lama</del> <ins>ditambahkan di versi baru</ins></p>
+<header class="page-heading">
+<h1>Pantau perubahan</h1>
+<p>Status dan rekomendasi terbaru dari PVMBG untuk Gunung {{ g.nama }}.</p>
+{% if butir and butir[0].p.url %}<a class="magma-link" href="{{ butir[0].p.url }}" target="_blank" rel="noopener">Buka laporan aslinya di MAGMA <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+</header>
+<p class="legenda"><del>dihapus dari versi lama</del> <ins>ditambahkan di versi baru</ins> Teks salinan apa adanya dari MAGMA, tanpa ringkasan atau tafsiran.</p>
 
 <section class="kartu pita-{{ g.level }}">
   <p class="kecil">Status resmi saat ini</p>
@@ -23,7 +24,7 @@
       {% if b.p.jenis == "rekomendasi" and b.lama %}<span class="kecil">{{ b.kata_berubah }} kata berbeda</span>{% endif %}
     </p>
     <p class="kecil">{{ "Rekomendasi" if b.p.jenis == "rekomendasi" else "Status" }} · tercatat {{ b.p.diambil_pada|lokal(zona) }}
-      {% if b.p.terbit %} · terbit {{ b.p.terbit|lokal(zona) }}{% endif %} · {{ b.p.sumber }}</p>
+      {% if b.p.terbit %} · terbit {{ b.p.terbit|lokal(zona) }}{% endif %}{% if b.p.sumber and not b.p.awal %} · {{ b.p.sumber|replace(' · volcano-list', '')|replace('volcano-list', '') }}{% endif %}</p>
     {% if b.p.simulasi %}<p class="lencana-simulasi">SIMULASI, bukan data resmi. Dibuat petugas untuk latihan.</p>{% endif %}
   </header>
   {% if b.p.jenis == "status" %}
@@ -37,7 +38,6 @@
   {% else %}
   <details class="rekom"><summary>Lihat teks</summary><p class="teks-rekom">{{ b.baru_html }}</p></details>
   {% endif %}
-  {% if b.p.url %}<p class="kecil"><a href="{{ b.p.url }}" target="_blank" rel="noopener">Buka laporan aslinya di MAGMA</a></p>{% endif %}
 </article>
 {% else %}
 <p class="kosong">Belum ada versi yang tercatat. Server mengecek MAGMA setiap menit; riwayat mulai terisi sejak PULIH berjalan.</p>

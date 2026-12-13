@@ -25,7 +25,9 @@ audit = logging.getLogger("sigap.audit")
 
 @router.get("/login", response_class=HTMLResponse)
 def form_login(request: Request):
-    return templates.TemplateResponse(request, "admin/login.html", {"csrf": csrf_token(request), "galat": None})
+    return templates.TemplateResponse(
+        request, "admin/login.html", {"csrf": csrf_token(request), "galat": None, "mode": "login"}
+    )
 
 
 @router.post("/login", response_class=HTMLResponse)

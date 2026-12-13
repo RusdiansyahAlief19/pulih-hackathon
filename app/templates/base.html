@@ -3,32 +3,99 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14202b">
+  <meta name="theme-color" content="#115e59">
   <title>{% block judul %}PULIH{% endblock %}</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/sigap.css">
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/sigap.css?v=shared-pages-18">
   {% block kepala %}{% endblock %}
 </head>
 {% set zona_halaman = desa.zona_waktu if desa else "Asia/Jakarta" %}
-<body class="{% block kelas_body %}{% endblock %}" data-diterima="{{ sekarang()|lokal(zona_halaman) }}">
-  <div class="banner banner-offline" id="banner-offline" role="status" hidden>
-    Tidak ada koneksi. Yang tampil adalah data terakhir yang diterima HP ini pada <b>{{ sekarang()|lokal(zona_halaman) }}</b>.
-    Jangan anggap ini kondisi terkini.
+{% set jalur_petugas = request.url.path.startswith('/admin') %}
+{% set jalur_bpbd = request.url.path.startswith('/pantau/') %}
+{% set panel_desa = request.url.path.startswith('/admin/desa/') and desa %}
+<body class="{% block kelas_body %}{% if desa and not jalur_petugas and not jalur_bpbd %}halaman-warga{% endif %}{% endblock %}" data-diterima="{{ sekarang()|lokal(zona_halaman) }}">
+  <a class="skip-link" href="#konten">Langsung ke isi</a>
+  <div class="app-shell{% if desa and not jalur_petugas and not jalur_bpbd %} warga-shell{% elif panel_desa %} admin-shell{% endif %}">
+    {% if desa and not jalur_petugas and not jalur_bpbd %}
+    <aside class="side-rail" aria-label="Navigasi warga">
+      <div class="rail-drawer-head"><b>Menu</b><button type="button" class="rail-close" aria-label="Tutup menu" data-menu-close><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+      <nav class="rail-nav">
+        <a href="/d/{{ desa.slug }}"{% if request.url.path == '/d/' ~ desa.slug %} aria-current="page"{% endif %}><i class="bi bi-house-door" aria-hidden="true"></i>Halaman posko</a>
+        <a href="/d/{{ desa.slug }}/rumah"{% if request.url.path.endswith('/rumah') %} aria-current="page"{% endif %}><i class="bi bi-house-heart" aria-hidden="true"></i>Kartu rumah saya</a>
+        <a href="/g/{{ desa.kode_gunung }}/perubahan?d={{ desa.slug }}"{% if '/perubahan' in request.url.path %} aria-current="page"{% endif %}><i class="bi bi-clock-history" aria-hidden="true"></i>Pantau perubahan</a>
+        <a href="/d/{{ desa.slug }}/cetak" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i>Lembar posko</a>
+      </nav>
+      <div class="rail-footer">
+        <a href="/admin/login">Masuk petugas</a>
+      </div>
+    </aside>
+    {% elif panel_desa %}
+    <aside class="side-rail side-rail-staff" aria-label="Navigasi petugas">
+      <div class="rail-drawer-head"><b>Menu</b><button type="button" class="rail-close" aria-label="Tutup menu" data-staff-menu-close><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+      <nav class="rail-nav">
+        <a href="/admin/desa/{{ desa.slug }}/dashboard"{% if request.url.path.endswith('/dashboard') %} aria-current="page"{% endif %}><i class="bi bi-map" aria-hidden="true"></i>Pusat kendali</a>
+        <a href="/admin/desa/{{ desa.slug }}/pengumuman"{% if request.url.path.endswith('/pengumuman') %} aria-current="page"{% endif %}><i class="bi bi-megaphone" aria-hidden="true"></i>Pengumuman</a>
+        <a href="/admin/desa/{{ desa.slug }}/perubahan"{% if request.url.path.endswith('/perubahan') %} aria-current="page"{% endif %}><i class="bi bi-clock-history" aria-hidden="true"></i>Pantau perubahan</a>
+        <a href="/admin/desa/{{ desa.slug }}"{% if request.url.path == '/admin/desa/' ~ desa.slug %} aria-current="page"{% endif %}><i class="bi bi-houses" aria-hidden="true"></i>Kondisi dusun</a>
+        <a href="/admin/desa/{{ desa.slug }}/data"{% if request.url.path.endswith('/data') %} aria-current="page"{% endif %}><i class="bi bi-database" aria-hidden="true"></i>Data desa</a>
+      </nav>
+      <div class="rail-footer rail-footer-links">
+        <a href="/d/{{ desa.slug }}/layar" target="_blank" rel="noopener"><i class="bi bi-tv" aria-hidden="true"></i>Mode layar posko</a>
+        <a href="/d/{{ desa.slug }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Lihat halaman warga</a>
+        <a href="/d/{{ desa.slug }}/cetak" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i>Lembar posko</a>
+        <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Keluar</button></form>
+      </div>
+    </aside>
+    {% endif %}
+    <div class="app-content{% if desa and not jalur_petugas and not jalur_bpbd %} warga-app-content{% endif %} {% if not (desa and not jalur_petugas and not jalur_bpbd) and not panel_desa %}app-content-centered{% endif %}">
+      {% if desa and not jalur_petugas and not jalur_bpbd %}
+      <header class="public-topbar">
+        <button type="button" class="public-menu-button" aria-label="Buka atau tutup menu" aria-expanded="true" data-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+        <a class="public-brand" href="/d/{{ desa.slug }}"><img src="/static/pulih-logo.png" alt="PULIH"><span>Informasi resmi untuk warga terdampak.</span></a>
+        <div class="public-tools">
+          {% if mode == 'contoh' or desa.fiktif %}<span class="mode-chip">Mode contoh</span>{% endif %}
+          <button type="button" class="tool-button" aria-label="Cari isi halaman" aria-expanded="false" data-search-toggle><i class="bi bi-search" aria-hidden="true"></i></button>
+          <a class="profile-button" href="/admin/login" aria-label="Masuk petugas"><i class="bi bi-person-fill" aria-hidden="true"></i></a>
+        </div>
+        <div class="public-search" role="search" hidden>
+          <label class="visually-hidden" for="cari-halaman">Cari isi halaman</label>
+          <input id="cari-halaman" type="search" placeholder="Cari informasi di halaman" aria-label="Cari isi halaman" data-page-search>
+          <div class="search-results" data-search-results aria-live="polite"></div>
+        </div>
+      </header>
+      {% endif %}
+      {% if panel_desa %}
+      <header class="staff-topbar">
+        <button type="button" class="public-menu-button" aria-label="Buka atau tutup menu" aria-expanded="true" data-staff-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+        <a class="public-brand staff-brand" href="/admin/desa/{{ desa.slug }}/dashboard"><img src="/static/pulih-logo.png" alt="PULIH"><span>Panel petugas · {{ desa.nama }}</span></a>
+        <div class="staff-chips">{% if mode == "contoh" %}<span class="pk-lencana contoh">Mode contoh</span>{% endif %}{% if desa.fiktif %}<span class="pk-lencana fiktif">Desa fiktif</span>{% endif %}</div>
+      </header>
+      {% endif %}
+      <div class="notices">
+        <div class="banner banner-offline" id="banner-offline" role="status" hidden>
+          Tidak ada koneksi. Data terakhir diterima <b>{{ sekarang()|lokal(zona_halaman) }}</b>; kondisi terbaru bisa berbeda.
+        </div>
+        {% if pesan and jalur_petugas %}<p class="pesan" role="status">{{ pesan }}</p>{% endif %}
+        {% if mode == "contoh" and (jalur_petugas or jalur_bpbd) %}
+        <div class="banner banner-contoh">Mode contoh · memakai data dokumentasi, bukan kondisi terkini.</div>
+        {% endif %}
+        {% if desa and desa.fiktif and (jalur_petugas or jalur_bpbd) %}
+        <div class="banner banner-fiktif">Data desa contoh untuk demonstrasi.</div>
+        {% endif %}
+      </div>
+      <main id="konten" class="wadah" tabindex="-1">
+        {% block isi %}{% endblock %}
+      </main>
+      {% if desa and not jalur_petugas and not jalur_bpbd %}<footer class="kaki kaki-warga">Status gunung api: {{ SUMBER_RESMI }}. {{ DISCLAIMER }} Untuk keputusan mengungsi atau pulang, ikuti petugas dan pemerintah daerah.</footer>{% endif %}
+      {% if request.url.path == '/admin/login' %}<footer class="kaki">Status gunung api bersumber dari {{ SUMBER_RESMI }}. PULIH bukan kanal peringatan resmi.</footer>{% endif %}
+    </div>
   </div>
-  {% if mode == "contoh" %}
-  <div class="banner banner-contoh">Mode contoh: data MAGMA diambil dari contoh dokumentasi API, bukan kondisi terkini.</div>
-  {% endif %}
-  {% if desa and desa.fiktif %}
-  <div class="banner banner-fiktif">Desa ini fiktif, untuk demonstrasi.</div>
-  {% endif %}
-  <main class="wadah">
-    {% block isi %}{% endblock %}
-  </main>
-  <footer class="kaki">
-    Informasi gunung api: {{ SUMBER_RESMI }}. Pengumuman dan kondisi dusun: {{ SUMBER_LAPANGAN }}, bukan dari PVMBG. {{ DISCLAIMER }}
-  </footer>
   <script src="/static/pulih.js" defer></script>
+  {% if desa and not jalur_petugas and not jalur_bpbd %}<script src="/static/warga-shell.js?v=posko-9" defer></script>{% endif %}
+  {% if panel_desa %}<script src="/static/staff-shell.js?v=staff-3" defer></script>{% endif %}
   {% block skrip %}{% endblock %}
 </body>
 </html>

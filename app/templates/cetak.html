@@ -2,8 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <title>Lembar Posko · {{ desa.nama }} · PULIH</title>
-  <link rel="stylesheet" href="/static/sigap.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lembar Posko · {{ desa.nama|replace(' (fiktif)', '') }} · PULIH</title>
+  <link rel="stylesheet" href="/static/sigap.css?v=shared-pages-16">
 </head>
 <body class="cetak">
   {% set zona = desa.zona_waktu %}
@@ -19,7 +20,7 @@
     <header class="lembar-atas">
       <div>
         <h1>Lembar Posko PULIH</h1>
-        <p class="lembar-desa">{{ desa.nama }}</p>
+        <p class="lembar-desa">{{ desa.nama|replace(' (fiktif)', '') }}</p>
       </div>
       <div class="qr qr-atas" aria-label="QR ke Halaman Posko">{{ qr }}</div>
       <div class="lembar-waktu">
@@ -29,6 +30,11 @@
       </div>
     </header>
 
+    <div class="lembar-akses">
+      <p><b>Jika tersedia Internet:</b> pindai kode QR di atas.</p>
+      <p><b>Jika tanpa internet:</b> SMS ke <b>{{ desa.nomor_sms or "nomor posko" }}</b>:
+        <b>INFO {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>POSKO</b>, <b>DAFTAR {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>CEK DUSUN1</b>.</p>
+    </div>
     {% if mode == "contoh" or desa.fiktif %}<p class="banner banner-contoh">{% if mode == "contoh" %}Mode contoh: data MAGMA dari contoh dokumentasi API, bukan kondisi terkini.{% endif %} {% if desa.fiktif %}Desa fiktif, untuk demonstrasi.{% endif %}</p>{% endif %}
     {% if r.data_lama %}<p class="banner banner-lama">Data lama saat dicetak: status gunung terakhir diambil {{ r.gunung.fetched_at|lokal(zona) if r.gunung else "-" }}.</p>{% endif %}
 
@@ -38,8 +44,13 @@
         {% if r.gunung and r.gunung.berlaku_sejak %}sejak {{ r.gunung.berlaku_sejak.strftime("%d/%m/%Y") }}{% endif %}
       </p>
       {% if r.rekomendasi %}
-      <p class="kecil">Rekomendasi PVMBG ({{ r.rekomendasi.jenis }}, terbit {{ r.rekomendasi.terbit|lokal(zona) }}):</p>
-      <p class="teks-rekom lembar-rekom">{{ r.rekomendasi.teks }}</p>
+      {% set isi_rekom = r.rekomendasi.teks.lstrip() %}
+      {% if isi_rekom.lower().startswith("rekomendasi\r\n") %}{% set isi_rekom = isi_rekom[13:].lstrip() %}
+      {% elif isi_rekom.lower().startswith("rekomendasi\n") %}{% set isi_rekom = isi_rekom[12:].lstrip() %}{% endif %}
+      <div class="lembar-rekom">
+        <p class="lembar-rekom-judul"><b>Rekomendasi PVMBG ({{ r.rekomendasi.jenis }}, terbit {{ r.rekomendasi.terbit|lokal(zona) }}):</b></p>
+        <p class="teks-rekom">{{ isi_rekom }}</p>
+      </div>
       {% endif %}
       {% if r.kalimat_berubah %}
       <div class="lembar-berubah{% if r.perubahan.simulasi %} simulasi{% endif %}">
@@ -89,11 +100,6 @@
       </tbody>
     </table>
     <p class="sumber">Kondisi lapangan: laporan BPBD, TNI/Polri, relawan, bukan data PVMBG. Tindakan resmi: Lampiran I Permen ESDM 15/2011. Kepulangan hanya atas pengumuman resmi pemda/BPBD.</p>
-
-    <footer class="lembar-bawah">
-      <p><b>Dari HP:</b> pindai QR di atas ({{ url_publik }}). <b>Tanpa internet:</b> SMS ke <b>{{ desa.nomor_sms or "nomor posko" }}</b>:
-        <b>INFO {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>POSKO</b>, <b>DAFTAR {{ (r.gunung.nama if r.gunung else "")|upper }}</b>, <b>CEK DUSUN1</b>.</p>
-    </footer>
   </article>
 </body>
 </html>

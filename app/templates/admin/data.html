@@ -2,8 +2,12 @@
 {% block judul %}Data desa · {{ desa.nama }}{% endblock %}
 {% block kelas_body %}admin{% endblock %}
 {% block isi %}
-{% set aktif = "data" %}
-{% include "admin/_nav.html" %}
+<header class="page-heading admin-change-heading">
+  <div>
+    <h1>Data desa</h1>
+    <p class="kecil">Profil desa, dusun dan zona KRB, RT, petugas, dan warga yang menerima SMS.</p>
+  </div>
+</header>
 
 <section class="kartu">
   <h2 class="judul-kartu">Profil desa</h2>
@@ -83,6 +87,8 @@
 <section class="kartu">
   <h2 class="judul-kartu">Petugas dan cadangan</h2>
   <p class="kecil">Tugas siaga dikirim ke petugas berwilayah (Kadus, Ketua RT). Jabatan yang diawali "Posko" menerima tugas dusun yang tidak bisa diakses dan info letusan. Hanya petugas bertanda <b>uji</b> yang menerima SIMULASI.</p>
+  <details class="lipat-warga">
+    <summary>Lihat {{ warga|length }} warga terdaftar</summary>
   <table class="tabel">
     <thead><tr><th>Jabatan</th><th>Nomor</th><th>Wilayah</th><th>Cadangan</th><th>Status</th><th></th></tr></thead>
     <tbody>
@@ -98,6 +104,7 @@
     {% endfor %}
     </tbody>
   </table>
+  </details>
   <form method="post" action="/admin/desa/{{ desa.slug }}/data/petugas" class="form-baris">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Jabatan <input name="jabatan" required maxlength="80" placeholder="Ketua RT07"></label>
