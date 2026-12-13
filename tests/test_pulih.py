@@ -14,7 +14,7 @@ from app.kabar import kabari_perubahan, pantau_gunung, pecah_sms
 from app.magma.client import MagmaClient, jarak_km
 from app.models import Pelanggan, Perubahan, Pesan
 from app.pasca import DISCLAIMER, SUMBER_RESMI
-from app.perubahan import bandingkan, catat_versi
+from app.perubahan import bandingkan, catat_versi, jejak, kalimat_berubah, kutipan, pecah_kalimat
 from app.seed import seed
 from tests.test_web_dan_sms import _login
 
@@ -234,3 +234,139 @@ def test_berkas_offline_tersedia(client):
     assert client.get("/manifest.webmanifest").json()["short_name"] == "PULIH"
     assert client.get("/sehat").json() == {"ok": True}
     assert 'id="banner-offline"' in client.get("/d/desa-contoh").text
+
+
+# ---------- Pantau Perubahan di semua jalur (penguatan A, B, C) ----------
+REKOM_LAMA = (
+    "Masyarakat tidak melakukan aktivitas di sektor tenggara sejauh 13 km dari puncak. "
+    "Tidak beraktivitas dalam radius 5 Km dari kawah/puncak Gunung Api Semeru karena rawan lontaran batu (pijar). "
+    "Mewaspadai potensi lahar di sepanjang aliran sungai yang berhulu di puncak G. Semeru."
+)
+
+
+def test_pecah_kalimat_menjaga_penomoran_dan_singkatan():
+    k = pecah_kalimat("Rekomendasi:\n1. Tidak beraktivitas di G. Semeru. 2. Waspada lahar.")
+    assert k == ["Rekomendasi:", "1. Tidak beraktivitas di G. Semeru.", "2. Waspada lahar."]
+
+
+def test_kalimat_berubah_hanya_kalimat_yang_berbeda_dan_kutipan_apa_adanya():
+    baru = REKOM_LAMA.replace("radius 5 Km", "radius 3 Km")
+    pasangan = kalimat_berubah(REKOM_LAMA, baru)
+    assert len(pasangan) == 1
+    assert "radius 5 Km" in pasangan[0].lama and "radius 3 Km" in pasangan[0].baru
+    a, b = kutipan(pasangan[0].lama, pasangan[0].baru)
+    assert "radius 5 Km" in a and "radius 3 Km" in b and a.endswith("...") and len(a) < len(pasangan[0].lama)
+    for potongan, asli in ((a, pasangan[0].lama), (b, pasangan[0].baru)):  # setiap kata ada di teks asli
+        assert potongan.strip(".") in asli
+    tambah = kalimat_berubah(REKOM_LAMA, REKOM_LAMA + " Kalimat baru dari PVMBG.")
+    assert tambah[0].lama is None and tambah[0].baru == "Kalimat baru dari PVMBG."
+
+
+def _simulasi(mem, s, teks_baru, teks_lama=REKOM_LAMA):
+    client = MagmaClient(s, mem)
+    catat_versi(mem, kode="SMR", nama="Semeru", jenis="rekomendasi", teks=teks_lama, sumber="VEN", level=3, now=T0)
+    p = catat_versi(
+        mem,
+        kode="SMR",
+        nama="Semeru",
+        jenis="rekomendasi",
+        teks=teks_baru,
+        sumber="SIMULASI",
+        level=3,
+        simulasi=True,
+        oleh="admin",
+        now=T0,
+    )
+    kabari_perubahan(mem, s, client, p, T0)
+    return p
+
+
+def test_sms_perubahan_memuat_kalimat_lama_dan_baru_di_bagian_pertama(mem, s):
+    baru = REKOM_LAMA.replace("radius 5 Km", "radius 3 Km")
+    p = _simulasi(mem, s, baru)
+    pesan = mem.scalars(select(Pesan).where(Pesan.perubahan_id == p.id).order_by(Pesan.id)).all()
+    assert pesan and all(m.simulasi and m.tujuan.startswith(UJI) for m in pesan)  # simulasi hanya ke nomor uji
+    nomor = pesan[0].tujuan
+    bagian = [m.isi for m in pesan if m.tujuan == nomor]
+    assert "Sebelumnya:" in bagian[0] and "radius 5 Km" in bagian[0] and "radius 3 Km" in bagian[0]
+    assert "SIMULASI" in bagian[0] and SUMBER_RESMI in bagian[0]
+    gabung = " ".join(re.sub(r"^\(\d+/\d+\) ", "", b) for b in bagian)
+    assert " ".join(baru.split()) in " ".join(gabung.split())  # teks lengkap tetap utuh
+    assert DISCLAIMER in bagian[-1]
+
+
+def test_sms_perubahan_paling_banyak_tiga_pasang(mem, s):
+    lama = " ".join(f"Kalimat nomor {i} berisi radius {i} km." for i in range(1, 6))
+    baru = " ".join(f"Kalimat nomor {i} berisi radius {i + 1} km." for i in range(1, 6))
+    p = _simulasi(mem, s, baru, teks_lama=lama)
+    nomor = mem.scalars(select(Pesan.tujuan).where(Pesan.perubahan_id == p.id)).first()
+    isi = " ".join(m.isi for m in mem.scalars(select(Pesan).where(Pesan.perubahan_id == p.id, Pesan.tujuan == nomor)))
+    assert isi.count("Sebelumnya:") == 3 and "Dan 2 kalimat lain berubah" in isi
+
+
+def test_jejak_kecepatan_sesuai_database(mem, s):
+    p = _simulasi(mem, s, REKOM_LAMA.replace("radius 5 Km", "radius 3 Km"))
+    p.terbit = datetime(2026, 12, 11, 11, 58, tzinfo=timezone.utc)
+    pesan = mem.scalars(select(Pesan).where(Pesan.perubahan_id == p.id)).all()
+    pesan[0].status, pesan[0].dikirim_pada = "terkirim", datetime(2026, 12, 11, 12, 3, tzinfo=timezone.utc)
+    j = jejak(mem, p)
+    assert j.menit_tercatat == 2 and j.menit_terkirim == 3
+    assert j.bagian == len(pesan) and j.nomor == len({m.tujuan for m in pesan})
+    assert j.per_status == {"terkirim": 1, "antre": len(pesan) - 1}
+
+
+def test_lembar_posko_dan_panel_menampilkan_perubahan(client):
+    import html as h
+
+    csrf = _login(client)
+    teks = h.unescape(
+        re.search(
+            r'<textarea name="teks"[^>]*>(.*?)</textarea>', client.get("/admin/desa/desa-contoh/perubahan").text, re.S
+        ).group(1)
+    )
+    client.post(
+        "/admin/desa/desa-contoh/perubahan/simulasi",
+        data={"csrf": csrf, "teks": teks.replace("radius 5 Km", "radius 3 Km")},
+    )
+    lembar = client.get("/d/desa-contoh/cetak").text
+    lama = re.search(r'<s class="kalimat-lama">(.*?)</s>', lembar, re.S).group(1)
+    baru = re.search(r'<u class="kalimat-baru">(.*?)</u>', lembar, re.S).group(1)
+    assert "radius 5 Km" in lama and "radius 3 Km" in baru
+    assert "SIMULASI, BUKAN DATA RESMI" in lembar and SUMBER_RESMI in lembar and DISCLAIMER in lembar
+    assert "anak sungai dari Besuk Kobokan" in lembar  # rekomendasi lengkap tidak dipotong
+    panel = client.get("/admin/desa/desa-contoh/perubahan").text
+    assert 'class="jejak"' in panel and "Simulasi dibuat" in panel and "SMS ke" in panel
+    client.post("/admin/desa/desa-contoh/perubahan/akhiri", data={"csrf": csrf})
+    assert "kalimat-lama" not in client.get("/d/desa-contoh/cetak").text
+
+
+def test_siapkan_skema_menambah_kolom_ke_database_lama(tmp_path):
+    from sqlalchemy import inspect, text
+
+    from app.db import siapkan_skema
+
+    eng = create_engine(f"sqlite:///{tmp_path / 'lama.db'}")
+    with eng.begin() as c:
+        c.execute(text("CREATE TABLE pesan (id INTEGER PRIMARY KEY, kanal VARCHAR(10), tujuan VARCHAR(120))"))
+    siapkan_skema(eng)
+    assert "perubahan_id" in {k["name"] for k in inspect(eng).get_columns("pesan")}
+    siapkan_skema(eng)  # aman dijalankan berulang
+
+
+def test_webhook_smsgate_dengan_tanda_tangan_hmac(client):
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    mentah = json.dumps({"event": "sms:received", "payload": {"message": "POSKO", "phoneNumber": "+6281300000055"}})
+    ts = str(int(time.time()))
+    sig = hmac.new(b"token-tes", mentah.encode() + ts.encode(), hashlib.sha256).hexdigest()
+    kepala = {"Content-Type": "application/json", "X-Timestamp": ts}
+    r = client.post("/sms/masuk", content=mentah, headers={**kepala, "X-Signature": sig})
+    assert r.status_code == 200 and "PULIH POSKO" in r.json()["balasan"]
+    assert client.post("/sms/masuk", content=mentah, headers={**kepala, "X-Signature": "0" * 64}).status_code == 401
+    lama = str(int(time.time()) - 3600)
+    sig_lama = hmac.new(b"token-tes", mentah.encode() + lama.encode(), hashlib.sha256).hexdigest()
+    r = client.post("/sms/masuk", content=mentah, headers={**kepala, "X-Timestamp": lama, "X-Signature": sig_lama})
+    assert r.status_code == 401  # tanda tangan lama ditolak (cegah kiriman ulang)
