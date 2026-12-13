@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,6 +60,24 @@ class Settings(BaseSettings):
     # Kartu Rumah Saya: endpoint my-location MAGMA publik (tanpa token). true = tetap dicoba langsung
     # walaupun MAGMA_MODE=contoh. false = pakai contoh respons dokumentasi (untuk tes tanpa internet).
     lokasi_publik_live: bool = True
+
+    # Diisi otomatis oleh Render: dipakai sebagai alamat publik kalau PUBLIC_BASE_URL tidak diatur.
+    render_external_url: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _driver_postgres(cls, v: str) -> str:
+        """Alamat dari Neon dan sejenisnya berawalan postgresql://. Pakai driver psycopg 3 yang terpasang."""
+        for awalan in ("postgres://", "postgresql://"):
+            if v.startswith(awalan):
+                return "postgresql+psycopg://" + v[len(awalan) :]
+        return v
+
+    @model_validator(mode="after")
+    def _alamat_render(self):
+        if self.render_external_url and self.public_base_url == "http://localhost:8000":
+            self.public_base_url = self.render_external_url
+        return self
 
     @field_validator("poll_seconds")
     @classmethod

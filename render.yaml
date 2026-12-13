@@ -1,0 +1,23 @@
+# Blueprint Render: server PULIH dari Dockerfile. Database: Postgres gratis Neon (diisi lewat DATABASE_URL).
+# Nilai "sync: false" diketik sendiri di dashboard Render, tidak pernah disimpan di repo (aturan 2.5 dan 7.1).
+services:
+  - type: web
+    name: pulih
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /sehat
+    envVars:
+      - {key: PORT, value: "8000"}
+      - {key: FORWARDED_ALLOW_IPS, value: "*"}
+      - {key: MAGMA_MODE, value: live}
+      - {key: MAGMA_BASE_URL, value: "https://vsi.esdm.go.id/data"}
+      - {key: WORKER_EMBEDDED, value: "true"}
+      - {key: SESSION_HTTPS_ONLY, value: "true"}
+      - {key: SECRET_KEY, generateValue: true}
+      - {key: DATABASE_URL, sync: false}
+      - {key: MAGMA_APP_ID, sync: false}
+      - {key: MAGMA_SECRET_KEY, sync: false}
+      - {key: FERNET_KEY, sync: false}
+      - {key: ADMIN_EMAIL, sync: false}
+      - {key: ADMIN_PASSWORD, sync: false}

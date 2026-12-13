@@ -370,3 +370,11 @@ def test_webhook_smsgate_dengan_tanda_tangan_hmac(client):
     sig_lama = hmac.new(b"token-tes", mentah.encode() + lama.encode(), hashlib.sha256).hexdigest()
     r = client.post("/sms/masuk", content=mentah, headers={**kepala, "X-Timestamp": lama, "X-Signature": sig_lama})
     assert r.status_code == 401  # tanda tangan lama ditolak (cegah kiriman ulang)
+
+
+def test_alamat_database_dan_publik_untuk_hosting():
+    s = Settings(
+        database_url="postgresql://u:p@host/db?sslmode=require", render_external_url="https://pulih.onrender.com"
+    )
+    assert s.database_url == "postgresql+psycopg://u:p@host/db?sslmode=require"
+    assert s.public_base_url == "https://pulih.onrender.com"
