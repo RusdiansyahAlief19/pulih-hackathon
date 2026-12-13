@@ -246,6 +246,10 @@ menolak mencoba lagi sebelum 1 jam dan menyebut jam berapa boleh mencoba. Kreden
 
 Tes: `pytest -q`
 
+## Keamanan
+
+Push dan pull request diperiksa oleh workflow `Security gate` (gitleaks, pip-audit, bandit, CodeQL). Rincian dan cara melapor ada di [SECURITY.md](SECURITY.md).
+
 ## Belum dikerjakan
 
 - [x] Uji mode live (12/12/2026): login, daftar 69 gunung, status, VAR, VEN, Laporan Khusus, dan my-location

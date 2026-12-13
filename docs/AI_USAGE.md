@@ -16,3 +16,4 @@ Aturan lomba mewajibkan peserta mencantumkan penggunaan AI (Ketentuan Teknis bag
 | 13 Des 2026 | Anca | Claude | Pantau Perubahan di semua jalur: SMS memuat kalimat lama dan baru yang berubah, kotak "Yang berubah" di Lembar Posko, jejak kecepatan di panel petugas, migrasi kolom untuk database lama, verifikasi tanda tangan webhook SMSGate, CODEOWNERS, panduan uji lapangan, beserta tes | Anca |
 | 13 Des 2026 | Anca | Claude | README: jalur informasi untuk pengungsi tanpa pulsa dan catatan bantuan operator | Anca |
 | 13 Des 2026 | Anca | Claude | Konfigurasi deploy Render + Neon (render.yaml, penyesuaian alamat database dan alamat publik) beserta tes | Anca |
+| 13 Des 2026 | Anca | Claude | Merapikan riwayat commit repo pribadi (commit besar dipecah per bagian, tanggal asli dipertahankan), security gate GitHub Actions, Dependabot, SECURITY.md | Anca |
