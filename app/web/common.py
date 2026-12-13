@@ -56,4 +56,4 @@ def qr_svg(url: str) -> Markup:
     img.save(buf)
     svg = buf.getvalue().decode()
     svg = svg[svg.find("<svg") :]  # buang deklarasi XML
-    return Markup(svg)  # noqa: S704 - SVG dibuat pustaka qrcode dari URL milik server, bukan masukan pengguna
+    return Markup(svg)  # nosec B704  # noqa: S704 - SVG dibuat pustaka qrcode dari URL milik server, bukan masukan pengguna
